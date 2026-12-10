@@ -1,0 +1,26 @@
+{
+  "smokeTest": "passed",
+  "output": "PASS: orbit, pitch, pinch, simultaneous joystick, recenter, touch, chase, harvest, save/reload, background, loss/retry, training, unlock; finite geometry and camera, 13 seeded stage checks, win, rebirth",
+  "files": [
+    {
+      "path": "THREE-LICENSE.txt",
+      "bytes": 1081
+    },
+    {
+      "path": "game.js",
+      "bytes": 199722
+    },
+    {
+      "path": "game.json",
+      "bytes": 56
+    },
+    {
+      "path": "mock-wx-test.js",
+      "bytes": 5785
+    },
+    {
+      "path": "project.config.json",
+      "bytes": 340
+    }
+  ]
+}

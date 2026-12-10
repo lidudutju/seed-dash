@@ -1,0 +1,21 @@
+{
+  "appid": "touristappid",
+  "projectname": "seed-dash",
+  "compileType": "game",
+  "setting": {
+    "es6": true,
+    "minified": true
+  },
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "file",
+        "value": "mock-wx-test.js"
+      },
+      {
+        "type": "file",
+        "value": "port-report.json"
+      }
+    ]
+  }
+}

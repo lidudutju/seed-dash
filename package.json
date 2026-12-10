@@ -1,0 +1,12 @@
+{
+  "name": "seed-dash-3d",
+  "private": true,
+  "scripts": {
+    "build": "node src/build.cjs",
+    "test": "node wechat-minigame/mock-wx-test.js"
+  },
+  "devDependencies": {
+    "three": "0.183.2",
+    "esbuild": "0.28.2"
+  }
+}
