@@ -14,7 +14,7 @@ function icon(x,y,kind){at(x,y,1,()=>{
  if(kind==='home'){poly([-12,0,0,-12,12,0,9,0,9,11,-9,11,-9,0],'#2e8b57',ink,2)}
 })}
 function task(){
- if(mode==='shop')return S.cleared[S.world]&&S.world<12&&S.speed>=need(S.world+1)?'下一座花园已解锁，结束训练可前往':'跑步机自动训练中，速度持续提升';
+ if(mode==='shop')return S.cleared[S.world]&&S.world<12&&speedStat()>=recStat(S.world+1)?'下一座花园已解锁，结束训练可前往':'跑步机自动训练中，速度持续提升';
  if(mode==='bag')return '选择背包种袋排序、播种或出售';
  if(mode==='refresh')return '按稀有度刷新农田种袋，再去采集';
  if(carrying)return '躲开'+realms[carrying.w][0]+'，冲回安全线！';
@@ -77,16 +77,18 @@ function chaseTension(){
 function hud(){
  const t=top,l=safe;
  box(l,t,198,48,22,'#203f36eb','#fff3c5',2.5);coin(l+24,t+24,.95);text(num(S.cash),l+48,t+25,22,white,null,'left');text('+'+num(income())+'/秒',l+186,t+25,15,'#baf399',null,'right');
- box(l,t+56,137,40,18,speedPillPulse>0?'#28594cef':'#203f36df',speedPillPulse>0?'#96ef32':'#fff3c5',speedPillPulse>0?2.6:2);icon(l+24,t+76,'shoe');text((mode==='shop'?speed().toFixed(2):speed().toFixed(1))+' m/s',l+83,t+77,mode==='shop'?16:18,speedPillPulse>0?'#baf399':white);
+ box(l,t+56,137,40,18,speedPillPulse>0?'#28594cef':'#203f36df',speedPillPulse>0?'#96ef32':'#fff3c5',speedPillPulse>0?2.6:2);icon(l+24,t+76,'shoe');
+ const spdTxt=fmtSpd(speedStat());
+ text(spdTxt,l+83,t+77,spdTxt.length>5?18:22,speedPillPulse>0?'#baf399':white);
  let m=W/2;
  box(m-169,t,338,67,24,carrying?'#4a171ae8':'#173c36e8',carrying?'#ff7862':'#fffbdd',2.6);text((inHome()?'安全家园':(S.world+1)+' / 13   '+worlds[S.world]),m,t+18,17,'#ffdb73');text(task(),m,t+44,19,white);
- if(!mode&&!carrying&&!inHome()&&S.world>=1&&speed()<recSpeed(S.world)){
-  const bw=Math.min(410,W-280),bx=m-bw/2,by=t+76;
+ if(!mode&&!carrying&&!inHome()&&S.world>=1&&speedStat()<recStat(S.world)){
+  const bw=Math.min(436,W-260),bx=m-bw/2,by=t+76;
   box(bx,by+2,bw,36,18,'#9a5508',ink,2);box(bx,by,bw,36,18,'#ffcf42',ink,2.4);
   dot(bx+20,by+18,12,white,ink,2);text('!',bx+20,by+19,17,'#d92b21');
-  box(bx+38,by+6,136,24,11,'#e63b32',ink,1.8);
-  text(speed().toFixed(1)+' / '+recSpeed(S.world).toFixed(1)+' m/s',bx+106,by+19,13,white);
-  text('进入【'+worlds[S.world]+'】速度不足！',bx+184,by+19,14.5,ink,null,'left');
+  box(bx+38,by+6,154,24,11,'#e63b32',ink,1.8);
+  text(fmtSpd(speedStat())+' / '+fmtSpd(recStat(S.world))+' 速度',bx+115,by+19,13,white);
+  text('进入【'+worlds[S.world]+'】速度不足！',bx+200,by+19,14.5,ink,null,'left');
  }
  let x=W-l;
  button(x-50,t,49,46,'',()=>panel('pause'));icon(x-25,t+23,'pause');
@@ -125,15 +127,15 @@ function hud(){
   if(msgT>0&&!carrying){let w=Math.min(W-440,message.length*20+48);box(m-w/2,hy-78,w,40,18,'#18382eee');text(message,m,hy-58,Math.min(19,(w-18)/message.length),white)}
  }
 }
-function access(i){return i===0||(S.cleared[i-1]&&S.speed>=need(i))}
+function access(i){return i===0||(S.cleared[i-1]&&speedStat()>=recStat(i))}
 function overlay(){
  const bagCosts=[120,420,1200],bagPrice=S.bagCap>=8?0:bagCosts[S.bagCap-5];
  if(mode==='shop'){
   let cost=trainerPrice(),price=landPrice();
   let dw=Math.min(W-40,740),dh=132,dx=(W-dw)/2,dy=H-dh-14,bw=(dw-80)/4;
   box(dx,dy+5,dw,dh,24,'#27534588',ink,3);box(dx,dy,dw,dh,24,'#fffae5f2',ink,3);
-  text('跑步训练中  ·  Lv.'+S.speed+' ('+speed().toFixed(2)+' m/s, +'+spdRate().toFixed(2)+'/s)',dx+22,dy+24,16,green,null,'left');
-  text('跑步机 Lv.'+(S.trainer+1)+' (×'+(1+S.trainer*.75).toFixed(2)+')  ·  田地 '+S.land+'/6',dx+dw-22,dy+24,15,ink,null,'right');
+  text('跑步训练中  ·  速度 '+fmtSpd(speedStat())+' (+'+fmtSpd(trainerRate())+'/秒)',dx+22,dy+24,16,green,null,'left');
+  text('跑步机 Lv.'+(S.trainer+1)+' (+'+fmtSpd(trainerRate())+'/秒)  ·  田地 '+S.land+'/6',dx+dw-22,dy+24,15,ink,null,'right');
   box(dx+22,dy+44,dw-44,20,10,'#dbdbc3');
   if(S.train>0)box(dx+22,dy+44,Math.max(14,(dw-44)*S.train),20,10,levelFlash>0?'#ffd84d':'#68bc63');
   text(Math.floor(S.train*100)+'%',dx+dw/2,dy+55,14,ink);
@@ -158,11 +160,11 @@ function overlay(){
  text(titles[mode],x,t+40,30,green);
  if(!['lost','win'].includes(mode))button(x+w/2-66,t+16,46,43,'×',()=>panel(''),'#ffe6b2',30);
  if(mode==='map'){
-  text('也可直接向前奔跑穿梭各区  ·  已解锁区域可一键传送 (当前 Lv.'+S.speed+')',x,t+80,16.5);
+  text('也可直接向前奔跑穿梭各区  ·  已解锁区域可一键传送 (当前速度 '+fmtSpd(speedStat())+')',x,t+80,16.5);
   button(x-337,t+98,210,36,'返回安全家园',teleportHome,'#c8f5c4',15);
   worlds.forEach((n,i)=>{let a=x-337+(i%4)*171,b=t+144+Math.floor(i/4)*78,ok=access(i);
-  button(a,b,159,65,'',()=>{if(ok&&!carrying)teleportZone(i);else{panel('');tell(ok?'请先把手中种袋带回安全线':'先在上一园开花，并练到 Lv.'+need(i))}},S.world===i?'#ffe283':ok?'#c1ec9a':'#e1e2d5');
-  text((i+1)+'  '+n,a+79,b+21,17);text(realms[i][0]+' '+guardSpeed(i).toFixed(1)+'m/s · '+(S.world===i?'当前':S.cleared[i]?'已开花':ok?'传送':'Lv.'+need(i)),a+79,b+47,12.5,ok?green:'#67756e')})
+  button(a,b,159,65,'',()=>{if(ok&&!carrying)teleportZone(i);else{panel('');tell(ok?'请先把手中种袋带回安全线':'先在上一园开花，并将速度练到 '+fmtSpd(recStat(i)))}},S.world===i?'#ffe283':ok?'#c1ec9a':'#e1e2d5');
+  text((i+1)+'  '+n,a+79,b+21,17);text(realms[i][0]+' '+fmtSpd(guardStat(i))+' · '+(S.world===i?'当前':S.cleared[i]?'已开花':ok?'传送':'需 '+fmtSpd(recStat(i))),a+79,b+47,12.5,ok?green:'#67756e')})
  }else if(mode==='refresh'){
   text('当前 '+worlds[S.world]+' 5 处种袋   ·   点击卡片直接前往采集',x,t+76,17,ink);
   const bs=fieldBags();
@@ -232,7 +234,7 @@ function overlay(){
   text(lost?'守卫追上了你，已种下的植物都还在。':win?'转生保留图鉴，永久提升 25% 产金和 15% 训练效率。':'找到种袋，长按取走，再冲回安全线内存入背包。',x,t+104,21);
   text(lost?'试试早点往回跑，或先升级跑步机提升速度！':'带回 '+S.delivered+' 袋   ·   发现 '+Object.keys(S.seen).length+' 种植物   ·   转生 '+S.stars+' 次',x,t+148,18,green);
   button(x-282,t+198,264,62,lost?'再试一次':'继续游戏',()=>lost?reset(true):panel(''),'#ffda5b',23);
-  button(x+18,t+198,264,62,win?'转生并重新出发':lost?'回家去训练':'回到家园',()=>{if(win)Object.assign(S,{cash:0,speed:0,trainer:0,land:3,bagCap:5,world:0,bags:[],plots:[],field:null,fields:{},cleared:{},train:0,stars:S.stars+1});reset(false);if(lost)panel('shop')},'#c0e8aa',20)
+  button(x+18,t+198,264,62,win?'转生并重新出发':lost?'回家去训练':'回到家园',()=>{if(win)Object.assign(S,{cash:0,speed:0,spd:0,trainer:0,land:3,bagCap:5,world:0,bags:[],plots:[],field:null,fields:{},cleared:{},train:0,stars:S.stars+1});reset(false);if(lost)panel('shop')},'#c0e8aa',20)
  }
  if(msgT>0){let mw=Math.min(W-80,message.length*20+48);box(x-mw/2,t+h+10,mw,38,17,'#18382eee');text(message,x,t+h+29,Math.min(18,(mw-18)/message.length),white)}
 }
@@ -290,10 +292,10 @@ function markers(){worldHits=[];if(mode==='shop')return;
   if(carrying){
    const distG=Math.hypot(P.x-gObj.x,P.z-gObj.z);
    const jx=distG<6?sin(clock*35)*3:0;
-   label('! 追击中 '+distG.toFixed(1)+'m',gq.x+jx,gq.y,'#e62218');
+   label('! 追击中 '+Math.max(1,Math.ceil(distG))+'m',gq.x+jx,gq.y,'#e62218');
    text('!',gq.x+jx,gq.y-28,28,'#ff3528',white);
   }else{
-   label(realms[gObj.w][0]+' '+guardSpeed(gObj.w).toFixed(1)+' m/s',gq.x,gq.y,speed()<guardSpeed(gObj.w)+.35?'#b83227':'#4e3d36');
+   label(realms[gObj.w][0]+' '+fmtSpd(guardStat(gObj.w)),gq.x,gq.y,speedStat()<recStat(gObj.w)?'#b83227':'#4e3d36');
   }
  }
  chaseTension();
@@ -366,7 +368,7 @@ function keyboard(k,on){
  if(mode){if(k==='enter')mode==='lost'?reset(true):panel('');return}
  if(k==='c')recenter();if(k==='e')action();if(k===' ')jump();if(k==='m'&&!carrying)panel('map');if(k==='b'&&!carrying)panel('bag');if(k==='f'&&!carrying)panel('refresh');if(k>='1'&&k<='8'&&S.bags[+k-1])selectedBag=+k-1
 }
-function state(){return {camera:{yaw,pitch,zoom,eye:[eye.x,eye.y,eye.z]},selfId:'player-1',players:{'player-1':{connected:true,x:P.x,y:P.y,z:P.z}},phase:contextLost?'loading':mode==='lost'?'lost':mode==='win'?'won':mode||'playing',result:mode||null,carrying:!!carrying,carriedBag:carrying,bag:S.bags.length?S.bags[clamp(selectedBag,0,S.bags.length-1)].w:null,bags:S.bags.slice(),bagCap:S.bagCap,selectedBag,fieldBags:fieldBags().map(b=>({...b})),popups:popups.length,world:S.world,guardian:realms[S.world][0],guardSpeed:guardSpeed(),obstacles:obstacles().length,land:S.land,landCost:landPrice(),trainer:S.trainer,trainerCost:trainerPrice(),tooSlow:!inHome()&&S.world>=1&&speed()<recSpeed(S.world),chaseDanger,zoneStart:zoneStart(S.world),inHome:inHome(),landmark:realms[S.world][1],elevation:0,cash:S.cash,plots:S.plots,level:S.speed,delivered:S.delivered,action:context()[0],income:income(),sound:S.sound,train:S.train,training:mode==='shop',speed:speed()}}
+function state(){return {camera:{yaw,pitch,zoom,eye:[eye.x,eye.y,eye.z]},selfId:'player-1',players:{'player-1':{connected:true,x:P.x,y:P.y,z:P.z}},phase:contextLost?'loading':mode==='lost'?'lost':mode==='win'?'won':mode||'playing',result:mode||null,carrying:!!carrying,carriedBag:carrying,bag:S.bags.length?S.bags[clamp(selectedBag,0,S.bags.length-1)].w:null,bags:S.bags.slice(),bagCap:S.bagCap,selectedBag,fieldBags:fieldBags().map(b=>({...b})),popups:popups.length,world:S.world,guardian:realms[S.world][0],guardSpeed:guardStat(),recSpeed:recStat(S.world),trainRate:trainerRate(),obstacles:obstacles().length,land:S.land,landCost:landPrice(),trainer:S.trainer,trainerCost:trainerPrice(),tooSlow:!inHome()&&S.world>=1&&speedStat()<recStat(S.world),chaseDanger,zoneStart:zoneStart(S.world),inHome:inHome(),landmark:realms[S.world][1],elevation:0,cash:S.cash,plots:S.plots,level:S.speed,delivered:S.delivered,action:context()[0],income:income(),sound:S.sound,train:S.train,training:mode==='shop',speed:speedStat()}}
 const api={getState:state,getStats:()=>({fps:Math.round(1/dtAvg),drawCalls:draws,triangles:tris,entities:50+fx.length,tick}),sendAction:a=>{if(a.type==='restart')reset();if(a.type==='act')action();if(a.type==='release')held=false;if(a.type==='jump')jump();return state()},runSelfTests:()=>({finite:[P.x,P.z,S.cash,heightAt(P.z),eye.x,eye.y,eye.z].every(Number.isFinite),bounded:Math.abs(P.x)<=WORLD_HALF_W+.5,validLand:S.land>=3&&S.land<=6,validBag:S.bags.length<=S.bagCap,validField:fieldBags().length===5,noDoubleBag:!carrying||S.bags.length<S.bagCap}),tuning:{get:()=>({...cfg}),set:v=>{for(let k in cfg)if(Number.isFinite(v[k])&&v[k]>0)cfg[k]=v[k]}}};
 function hide(){pan=pinch=null;active=false;save();held=false;keys={};joy=null;if(ac&&ac.suspend)ac.suspend()}
 function show(){active=true;last=0;resize();if(ac&&ac.resume)ac.resume()}

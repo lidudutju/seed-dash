@@ -207,8 +207,8 @@ function paintUpgradeBoard(cx,w,h,title,sub,btnText,canBuy,maxed){
 const farmBoard=makeSignBoard(512,256,(cx,w,h,land,price,canBuy)=>{
  paintUpgradeBoard(cx,w,h,'农田  Lv.'+(land-2)+'  ('+land+'/6)',land<6?'升级至 Lv.'+(land-1)+' (+1 块田)':'已达最高等级',land>=6?'已满级':num(price)+' 金币',canBuy,land>=6);
 });
-const treadmillBoard=makeSignBoard(512,256,(cx,w,h,lv,cost,canBuy)=>{
- paintUpgradeBoard(cx,w,h,'跑步机  Lv.'+lv,'下级 Lv.'+(lv+1)+' · 速率 ×'+(1+lv*.75).toFixed(2),num(cost)+' 金币',canBuy,false);
+const treadmillBoard=makeSignBoard(512,256,(cx,w,h,lv,curR,nxtR,cost,canBuy)=>{
+ paintUpgradeBoard(cx,w,h,'跑步机  Lv.'+lv,'+'+fmtSpd(curR)+'/秒 → +'+fmtSpd(nxtR)+'/秒',num(cost)+' 金币',canBuy,false);
 });
 const zoneBoards=Array.from({length:13},(_,idx)=>idx===0?null:makeSignBoard(512,256,(cx,w,h,ok,rec,gs)=>{
  cx.clearRect(0,0,w,h);
@@ -218,8 +218,8 @@ const zoneBoards=Array.from({length:13},(_,idx)=>idx===0?null:makeSignBoard(512,
  drawRBox(cx,6,6,w-12,h-12,24,bg,bd,10);
  drawBoardText(cx,worlds[idx],w/2,58,48,'#ffe46b','#3d1d0c',9);
  drawRBox(cx,40,104,w-80,68,20,ok?'#1f6127':'#781915','#23120a',5);
- drawBoardText(cx,'推荐速度 '+rec+' m/s',w/2,139,34,ok?'#88ff70':'#ff6b5e','#1a0d08',6);
- drawBoardText(cx,realms[idx][0]+' · 守卫 '+gs+' m/s',w/2,208,26,dark?'#fff2cf':'#4a2812',dark?'#201228':null,5);
+ drawBoardText(cx,'推荐速度 '+rec,w/2,139,34,ok?'#88ff70':'#ff6b5e','#1a0d08',6);
+ drawBoardText(cx,realms[idx][0]+' · 速度 '+gs,w/2,208,26,dark?'#fff2cf':'#4a2812',dark?'#201228':null,5);
 }));
 function submitDoubleSign(board,x,y,z,ry,w,h){
  const m=mat(x,y,-z,ry);
@@ -256,13 +256,13 @@ function compose(){
   const lp=landPrice(),lOk=S.land<6&&S.cash>=lp;
   farmBoard.update(S.land+':'+num(lp)+':'+(lOk?1:0),S.land,lp,lOk);
   submitDoubleSign(farmBoard,landSign.x,1.78,landSign.z,.32,2.46,1.30);
-  const tc=trainerPrice(),tOk=S.cash>=tc;
-  treadmillBoard.update((S.trainer+1)+':'+num(tc)+':'+(tOk?1:0),S.trainer+1,tc,tOk);
+  const tc=trainerPrice(),tOk=S.cash>=tc,cr=trainerRate(S.trainer),nr=trainerRate(S.trainer+1);
+  treadmillBoard.update((S.trainer+1)+':'+cr+':'+num(tc)+':'+(tOk?1:0),S.trainer+1,cr,nr,tc,tOk);
   submitDoubleSign(treadmillBoard,treadmillSign.x,1.78,treadmillSign.z,-.38,2.46,1.30);
  }
  for(let w=Math.max(1,visMin);w<=visMax;w++){
-  const ok=speed()>=recSpeed(w),zb=zoneBoards[w];
-  zb.update(ok?1:0,ok,recSpeed(w).toFixed(1),guardSpeed(w).toFixed(1));
+  const ok=speedStat()>=recStat(w),zb=zoneBoards[w];
+  zb.update(ok?1:0,ok,fmtSpd(recStat(w)),fmtSpd(guardStat(w)));
   for(const mnt of zoneSignMounts[w])submitDoubleSign(zb,mnt.x,mnt.y,mnt.z,mnt.ry,mnt.w,mnt.h);
  }
  let run=running?sin(runPhase):P.moving?sin(P.step):0,dy=Math.abs(run)*(running?.09:.063)+sin(clock*3)*.014;

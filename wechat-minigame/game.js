@@ -5,13 +5,13 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
 (function() {
   const canvas = wx.createCanvas(), ui = wx.createCanvas(), c = ui.getContext("2d"), PI = Math.PI, TAU = 2 * PI, sin = Math.sin, cos = Math.cos, clamp = (x, a, b) => Math.max(a, Math.min(x, b)), mix = (a, b, t) => a + (b - a) * t, ink = "#253d36", white = "#fffdf1", gold = "#ffcf42", green = "#24624b", key = "seed.dash.v1";
   let W, H, scale, top, safe, ratio, buttons = [], joy = null, actId = null, held = !1, keys = {}, dest = null, mode = "", clock = 0, tick = 0, saveT = 0, fx = [], message = "", msgT = 0, flash = 0, ac, beat = 0, note = 0, dtAvg = 0.017, active = !0;
-  const worlds = ["风车牧场", "落日沙原", "糖霜雪岭", "翡翠雨林", "椰风海湾", "火山花圃", "棉花糖谷", "月晶洞穴", "星环基地", "南瓜夜园", "珊瑚王国", "云端花城", "龙息秘境"], palettes = [["#83d8ff", "#8ed35b", "#6aba4b", "#3d9854", "#b2e667", "#ffe09c"], ["#ffbc77", "#efba6e", "#d69859", "#619256", "#b8ca6c", "#ffe1a1"], ["#8abdea", "#e6f7ff", "#b7deef", "#439997", "#bcf6e9", "#fffce3"], ["#59cfc4", "#71c264", "#47a068", "#17766b", "#bde75d", "#eaca8e"], ["#77dfff", "#b6e078", "#86cc74", "#39987c", "#c3ee7c", "#ffe5a3"], ["#f99161", "#ba6954", "#925054", "#753b59", "#ffb655", "#f5a254"], ["#ecaeed", "#ffbbca", "#ea90b5", "#a25093", "#fff5ae", "#ffe7bb"], ["#848ae0", "#ac9bdf", "#8473bf", "#5d56a0", "#77f0e6", "#dcc7fa"], ["#40568c", "#8597c2", "#687cab", "#475581", "#a0ecfd", "#d4d8f5"], ["#685c99", "#9b86aa", "#74648f", "#584173", "#ffae48", "#e0adb3"], ["#4cafce", "#65cdbb", "#46a9ac", "#168d99", "#ffaba2", "#fce6c0"], ["#9bc9ff", "#b9e3b4", "#91cbac", "#5aa5a1", "#fff3a6", "#fff4c8"], ["#fa9471", "#d49488", "#af6882", "#804875", "#ffcc50", "#ffdb99"]], crops = ["小番茄", "蓝莓铃", "阳光葵", "星星果", "皇冠莓", "星穹莲"], rarity = ["普通", "稀有", "史诗", "传说", "神话", "至尊"], rarityMult = [1, 3, 10, 35, 120, 450], hues = ["#7bd455", "#3fa9ff", "#b86bff", "#ffb71b", "#ff4d8d", "#3cf5e0"], rarityBg = ["#3f7a38", "#1f65a8", "#6a34a6", "#b36a00", "#a81d55", "#0d8a8a"], rarityBag = ["#f0b35e", "#4ab3ff", "#c278ff", "#ffd038", "#ff4f93", "#5ef5eb"], rarityWeights = [46, 26, 15, 8, 3.8, 1.2], cfg = { speed: 7.4, guard: 5.4, hold: 0.62, grow: 6, jump: 1.25, carry: 0.92 }, SAFE_Z = 4, ZONE_LEN = 28, WORLD_HALF_W = 15.5, FENCE_X = 16.2, GATE_HALF_W = 7.2, PLAYER_SCALE = 0.65, gateHalfW = (w) => [1, 4, 10].includes(w) ? 10.2 : 7.2, zoneStart = (w) => SAFE_Z + w * ZONE_LEN, zoneEnd = (w) => zoneStart(w) + ZONE_LEN, zoneAt = (z) => z < SAFE_Z ? 0 : clamp(Math.floor((z - SAFE_Z) / ZONE_LEN), 0, 12), inHome = () => P.z < SAFE_Z;
-  let nextBagId = 1, S = { cash: 0, speed: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, fields: {}, seen: {}, cleared: {}, stars: 0, sound: !0, delivered: 0, train: 0 };
+  const worlds = ["风车牧场", "落日沙原", "糖霜雪岭", "翡翠雨林", "椰风海湾", "火山花圃", "棉花糖谷", "月晶洞穴", "星环基地", "南瓜夜园", "珊瑚王国", "云端花城", "龙息秘境"], palettes = [["#83d8ff", "#8ed35b", "#6aba4b", "#3d9854", "#b2e667", "#ffe09c"], ["#ffbc77", "#efba6e", "#d69859", "#619256", "#b8ca6c", "#ffe1a1"], ["#8abdea", "#e6f7ff", "#b7deef", "#439997", "#bcf6e9", "#fffce3"], ["#59cfc4", "#71c264", "#47a068", "#17766b", "#bde75d", "#eaca8e"], ["#77dfff", "#b6e078", "#86cc74", "#39987c", "#c3ee7c", "#ffe5a3"], ["#f99161", "#ba6954", "#925054", "#753b59", "#ffb655", "#f5a254"], ["#ecaeed", "#ffbbca", "#ea90b5", "#a25093", "#fff5ae", "#ffe7bb"], ["#848ae0", "#ac9bdf", "#8473bf", "#5d56a0", "#77f0e6", "#dcc7fa"], ["#40568c", "#8597c2", "#687cab", "#475581", "#a0ecfd", "#d4d8f5"], ["#685c99", "#9b86aa", "#74648f", "#584173", "#ffae48", "#e0adb3"], ["#4cafce", "#65cdbb", "#46a9ac", "#168d99", "#ffaba2", "#fce6c0"], ["#9bc9ff", "#b9e3b4", "#91cbac", "#5aa5a1", "#fff3a6", "#fff4c8"], ["#fa9471", "#d49488", "#af6882", "#804875", "#ffcc50", "#ffdb99"]], crops = ["小番茄", "蓝莓铃", "阳光葵", "星星果", "皇冠莓", "星穹莲"], rarity = ["普通", "稀有", "史诗", "传说", "神话", "至尊"], rarityMult = [1, 3, 10, 35, 120, 450], hues = ["#7bd455", "#3fa9ff", "#b86bff", "#ffb71b", "#ff4d8d", "#3cf5e0"], rarityBg = ["#3f7a38", "#1f65a8", "#6a34a6", "#b36a00", "#a81d55", "#0d8a8a"], rarityBag = ["#f0b35e", "#4ab3ff", "#c278ff", "#ffd038", "#ff4f93", "#5ef5eb"], rarityWeights = [46, 26, 15, 8, 3.8, 1.2], cfg = { speed: 7.4, guard: 5.4, hold: 0.62, grow: 6, jump: 1.25, carry: 0.92 }, SAFE_Z = 4, ZONE_LEN = 28, WORLD_HALF_W = 15.5, FENCE_X = 16.2, GATE_HALF_W = 7.2, PLAYER_SCALE = 0.65, gateHalfW = (w) => [1, 4, 10].includes(w) ? 10.2 : 7.2, zoneStart = (w) => SAFE_Z + w * ZONE_LEN, zoneEnd = (w) => zoneStart(w) + ZONE_LEN, zoneAt = (z) => z < SAFE_Z ? 0 : clamp(Math.floor((z - SAFE_Z) / ZONE_LEN), 0, 12), inHome = () => P.z < SAFE_Z, BASE_SPD = 60, guardStats = [40, 120, 320, 800, 2e3, 4200, 8500, 16e3, 32e3, 65e3, 125e3, 25e4, 5e5], recStats = [60, 150, 400, 1e3, 2500, 5e3, 1e4, 2e4, 4e4, 8e4, 15e4, 3e5, 6e5], fmtSpd = (n) => (n = Math.floor(n), n >= 1e6 ? Math.floor(n / 1e6) + "M" : n >= 1e5 ? Math.floor(n / 1e3) + "K" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","));
+  let nextBagId = 1, S = { cash: 0, speed: 0, spd: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, fields: {}, seen: {}, cleared: {}, stars: 0, sound: !0, delivered: 0, train: 0 };
   try {
     const old = wx.getStorageSync(key);
     if (old) {
       const d = JSON.parse(old);
-      Object.assign(S, d), Array.isArray(d.bags) || (S.bags = d.bag !== null && d.bag !== void 0 ? [{ w: d.bag, r: 0 }] : []), delete S.bag, S.bagCap = clamp(S.bagCap || 5, 5, 8), S.world = clamp(S.world || 0, 0, 12), (!S.fields || typeof S.fields != "object") && (S.fields = {}), S.field && typeof S.field.w == "number" && Array.isArray(S.field.bags) && !S.fields[S.field.w] && (S.fields[S.field.w] = S.field);
+      Object.assign(S, d), d.spd === void 0 && d.speed > 0 && (S.spd = d.speed >= 50 ? 8e5 : Math.round(BASE_SPD * 1.25 ** d.speed - BASE_SPD)), Array.isArray(d.bags) || (S.bags = d.bag !== null && d.bag !== void 0 ? [{ w: d.bag, r: 0 }] : []), delete S.bag, S.bagCap = clamp(S.bagCap || 5, 5, 8), S.world = clamp(S.world || 0, 0, 12), (!S.fields || typeof S.fields != "object") && (S.fields = {}), S.field && typeof S.field.w == "number" && Array.isArray(S.field.bags) && !S.fields[S.field.w] && (S.fields[S.field.w] = S.field);
       for (const k in S.fields) {
         const f = S.fields[k];
         if (f && Array.isArray(f.bags)) for (const b of f.bags) nextBagId = Math.max(nextBagId, (b.id || 0) + 1);
@@ -44,7 +44,10 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
     guards[carrying ? carrying.w : S.world].z = v;
   } };
   let carrying = null, progress = 0, stun = 0, auto = "", guardDelay = 0, holdTarget = "", walkT = 0, shopPage = 0, beltPos = 0, runPhase = 0, mountT = 1, mountFrom = null, camGoal = null, savedCam = null, trainFxT = 0, levelFlash = 0, selectedBag = 0, popups = [], speedPopT = 0, speedPillPulse = 0, chaseDanger = 0, camShake = 0, heartbeatT = 0;
-  const D = () => zoneEnd(S.world), sx = (w = S.world) => [0.5, -2.5, 2.5, 0, 3, -3][w % 6], speed = () => cfg.speed + (S.speed + S.train) * 0.45 + S.stars * 0.6, spdRate = () => (1 + S.trainer * 0.75) * (1 + S.stars * 0.15) * 0.45 / (3.8 + S.speed * 0.24), bagValue = (w, r, mult = 1) => Math.round((2 + w * 3) * rarityMult[r] * mult), refreshCost = (minR) => minR === 0 ? 0 : [0, 20, 80, 300, 1e3, 3500][minR] * (1 + S.world), landSign = { x: -3.5, z: 1.5 }, treadmillPos = { x: 5.6, z: 0.4 }, treadmillSign = { x: 8.5, z: 1.5 }, guardSpeed = (w = S.world) => cfg.guard + w * 1.45, recSpeed = (w) => w === 0 ? cfg.speed : guardSpeed(w) + 1.35, trainerPrice = () => 25 * (S.trainer + 1) ** 2, landPrice = () => S.land >= 6 ? 0 : (S.land - 2) ** 2 * 35, need = (i) => i * 2, needSpeed = (i) => cfg.speed + need(i) * 0.45, plot = (i) => ({ x: -6 - i % 3 * 2.85, z: 1.6 - Math.floor(i / 3) * 2.95 }), dist = (x, z) => Math.hypot(P.x - x, P.z - z), income = () => S.plots.reduce((a, p) => a + (p && p.open ? p.value : 0), 0) * (1 + Object.keys(S.seen).length * 0.03 + S.stars * 0.25), free = () => Array.from({ length: S.land }, (_, i) => i).find((i) => !S.plots[i]), ripe = () => S.plots.findIndex((p) => p && !p.open && p.left <= 0), num = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : Math.floor(n) + "";
+  const D = () => zoneEnd(S.world), sx = (w = S.world) => [0.5, -2.5, 2.5, 0, 3, -3][w % 6], trainerRate = (lv = S.trainer) => {
+    const t = [12, 25, 55, 120, 250, 500, 1e3, 2200], base = lv < t.length ? t[lv] : Math.round(2200 * 1.85 ** (lv - 7));
+    return Math.round(base * (1 + S.stars * 0.25));
+  }, speedStat = () => Math.floor(BASE_SPD + S.spd + S.stars * 40), guardStat = (w = S.world) => guardStats[w], recStat = (w = S.world) => recStats[w], moveSpeed = (s) => s <= BASE_SPD ? cfg.speed * (0.38 + 0.62 * (s / BASE_SPD)) : Math.min(34, cfg.speed + Math.log2(s / BASE_SPD) * 1.65), speed = () => moveSpeed(speedStat()), bagValue = (w, r, mult = 1) => Math.round((2 + w * 3) * rarityMult[r] * mult), refreshCost = (minR) => minR === 0 ? 0 : [0, 20, 80, 300, 1e3, 3500][minR] * (1 + S.world), landSign = { x: -3.5, z: 1.5 }, treadmillPos = { x: 5.6, z: 0.4 }, treadmillSign = { x: 8.5, z: 1.5 }, guardSpeed = (w = S.world) => Math.min(28, moveSpeed(guardStat(w)) * 0.85), recSpeed = recStat, trainerPrice = () => 25 * (S.trainer + 1) ** 2, landPrice = () => S.land >= 6 ? 0 : (S.land - 2) ** 2 * 35, need = (i) => i * 2, plot = (i) => ({ x: -6 - i % 3 * 2.85, z: 1.6 - Math.floor(i / 3) * 2.95 }), dist = (x, z) => Math.hypot(P.x - x, P.z - z), income = () => S.plots.reduce((a, p) => a + (p && p.open ? p.value : 0), 0) * (1 + Object.keys(S.seen).length * 0.03 + S.stars * 0.25), free = () => Array.from({ length: S.land }, (_, i) => i).find((i) => !S.plots[i]), ripe = () => S.plots.findIndex((p) => p && !p.open && p.left <= 0), num = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : Math.floor(n) + "";
   function pickTier(from = 0) {
     let ws = rarityWeights.slice(from), tot = ws.reduce((a, b) => a + b, 0), r = Math.random() * tot;
     for (let i = 0; i < ws.length; i++)
@@ -136,7 +139,7 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
       tell("请先把手中种袋带回安全线");
       return;
     }
-    w = clamp(w, 0, 12), S.world = w, ensureField(w), Object.assign(P, { x: 0, z: w === 0 ? -1.2 : zoneStart(w) + 2.2, y: 0, vy: 0, moving: !1 }), heading = PI, dest = null, auto = "", mode = "", recenter(), sound(760, 0.24, 0.06, "triangle", 1180), tell("抵达" + worlds[w] + "！守卫速度 " + guardSpeed(w).toFixed(1) + " m/s", 2.6), save();
+    w = clamp(w, 0, 12), S.world = w, ensureField(w), Object.assign(P, { x: 0, z: w === 0 ? -1.2 : zoneStart(w) + 2.2, y: 0, vy: 0, moving: !1 }), heading = PI, dest = null, auto = "", mode = "", recenter(), sound(760, 0.24, 0.06, "triangle", 1180), tell("抵达" + worlds[w] + "！守卫速度 " + fmtSpd(guardStat(w)), 2.6), save();
   }
   function go(x, z, a = "") {
     z = clamp(z, -10.2, zoneEnd(12) - 1.5), dest = { x: confine(x, z), z }, auto = a;
@@ -197,7 +200,7 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
   }
   function upgradeTrainer() {
     let cost = trainerPrice();
-    return S.cash >= cost ? (S.cash -= cost, S.trainer++, burst(treadmillPos.x, treadmillPos.z, "#96ef32", 24), addPopup("跑步机 Lv." + (S.trainer + 1) + "!", "level", 0, -24, 0, treadmillSign.x, treadmillSign.z, 1.6), sound(720, 0.2, 0.06, "sine", 1120), tell("跑步机升级至 Lv." + (S.trainer + 1) + "！(速率 ×" + (1 + S.trainer * 0.75).toFixed(2) + ")"), save(), !0) : (tell("金币不足，升级还差 " + num(Math.ceil(cost - S.cash)) + " 金币"), !1);
+    return S.cash >= cost ? (S.cash -= cost, S.trainer++, burst(treadmillPos.x, treadmillPos.z, "#96ef32", 24), addPopup("跑步机 Lv." + (S.trainer + 1) + "!", "level", 0, -24, 0, treadmillSign.x, treadmillSign.z, 1.6), sound(720, 0.2, 0.06, "sine", 1120), tell("跑步机升级至 Lv." + (S.trainer + 1) + "！(+" + fmtSpd(trainerRate()) + " 速度/秒)"), save(), !0) : (tell("金币不足，升级还差 " + num(Math.ceil(cost - S.cash)) + " 金币"), !1);
   }
   function action() {
     if (mode || stun > 0) return;
@@ -216,7 +219,7 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
     g.state = "alert", g.alertT = 0.52, g.stepT = 0, burst(P.x, P.z, rarityBag[b.r]), burst(g.x, g.z, "#ff3b2f", 24), tell("警报！" + realms[w][0] + "挥舞武器追来了！快跑过安全线！", 2.2), sound(540, 0.14, 0.07, "sawtooth", 880), sound(260, 0.28, 0.07, "square", 160), save();
   }
   function train(dt) {
-    S.train += dt * (1 + S.trainer * 0.75) * (1 + S.stars * 0.15) / (3.8 + S.speed * 0.24), S.train >= 1 && (S.train -= 1, S.speed++, levelFlash = 1, burst(treadmillPos.x, treadmillPos.z, gold, 24), addPopup("★ 速度 Lv." + S.speed + "!", "level", 0, -48, 0, treadmillPos.x, treadmillPos.z, 1.9), tell("训练升级！Lv." + S.speed + " · " + speed().toFixed(2) + " m/s", 2.2), sound(650, 0.22, 0.05, "sine", 1100), save());
+    S.spd += trainerRate() * dt, S.train += dt * (1 + S.trainer * 0.75) * (1 + S.stars * 0.15) / (3.8 + S.speed * 0.24), S.train >= 1 && (S.train -= 1, S.speed++, levelFlash = 1, burst(treadmillPos.x, treadmillPos.z, gold, 24), addPopup("★ 速度 " + fmtSpd(speedStat()) + "!", "level", 0, -48, 0, treadmillPos.x, treadmillPos.z, 1.9), tell("速度突破！当前速度 " + fmtSpd(speedStat()), 2.2), sound(650, 0.22, 0.05, "sine", 1100), save());
   }
   function mud(w = S.world) {
     const z0 = zoneStart(w), arr = [], cnt = Math.min(4, 2 + Math.floor(w / 4));
@@ -262,7 +265,7 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
       }
     }
     if (mode === "shop") {
-      mountT = Math.min(1, mountT + dt / 0.3), train(dt), beltPos = (beltPos + dt * (2.3 + S.trainer * 0.35 + S.speed * 0.05)) % 2.16, runPhase += dt * (15.5 + Math.min(8, S.speed * 0.25 + S.trainer * 0.7)), trainFxT -= dt, mountT >= 0.85 && trainFxT <= 0 && (trainFxT = 0.11, fx.push({ x: treadmillPos.x - 0.15 + (Math.random() - 0.5) * 0.45, z: treadmillPos.z - 0.35 + (Math.random() - 0.5) * 0.2, y: 0.38, vx: -0.85 + (Math.random() - 0.5) * 0.6, vz: -2.2 + (Math.random() - 0.5) * 0.6, vy: 1.1 + Math.random() * 0.9, life: 0.36, col: "#fff0b3" })), speedPopT -= dt, mountT >= 0.85 && speedPopT <= 0 && (speedPopT = 0.36, speedPillPulse = 1, addPopup("+" + spdRate().toFixed(2) + "/s", "speed", (Math.random() - 0.5) * 150, (Math.random() - 0.5) * 65 - 20, (Math.random() - 0.5) * 26));
+      mountT = Math.min(1, mountT + dt / 0.3), train(dt), beltPos = (beltPos + dt * (2.3 + S.trainer * 0.35 + S.speed * 0.05)) % 2.16, runPhase += dt * (15.5 + Math.min(8, S.speed * 0.25 + S.trainer * 0.7)), trainFxT -= dt, mountT >= 0.85 && trainFxT <= 0 && (trainFxT = 0.11, fx.push({ x: treadmillPos.x - 0.15 + (Math.random() - 0.5) * 0.45, z: treadmillPos.z - 0.35 + (Math.random() - 0.5) * 0.2, y: 0.38, vx: -0.85 + (Math.random() - 0.5) * 0.6, vz: -2.2 + (Math.random() - 0.5) * 0.6, vy: 1.1 + Math.random() * 0.9, life: 0.36, col: "#fff0b3" })), speedPopT -= dt, mountT >= 0.85 && speedPopT <= 0 && (speedPopT = 0.36, speedPillPulse = 1, addPopup("+" + fmtSpd(trainerRate()) + "/秒", "speed", (Math.random() - 0.5) * 150, (Math.random() - 0.5) * 65 - 20, (Math.random() - 0.5) * 26));
       for (let f of fx)
         f.x += dt * f.vx, f.z += dt * f.vz, f.y += dt * f.vy, f.vy -= 14 * dt, f.life -= dt;
       fx = fx.filter((f) => f.life > 0 && f.y > 0);
@@ -325,7 +328,7 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
       ox > 0 && oz > 0 && (ox < oz ? P.x = confine(o.x + (dx >= 0 ? 1 : -1) * (o.hw + pr), P.z) : (P.z = clamp(o.z + (dz >= 0 ? 1 : -1) * (o.hd + pr), -10.5, zoneEnd(12) - 1.5), dest && (P.x = confine(P.x + (dx >= 0 ? 1 : -1) * Math.min(0.28, k * 1.3), P.z))));
     }
     const nz = zoneAt(P.z);
-    if (nz !== S.world && (S.world = nz, ensureField(nz), !carrying && !inHome() && (speed() < recSpeed(nz) ? tell("进入【" + worlds[nz] + "】！速度偏慢 (" + speed().toFixed(1) + "/" + recSpeed(nz).toFixed(1) + " m/s)", 2.2) : tell("进入【" + worlds[nz] + "】！", 1.8))), P.moving) {
+    if (nz !== S.world && (S.world = nz, ensureField(nz), !carrying && !inHome() && (speedStat() < recStat(nz) ? tell("进入【" + worlds[nz] + "】！速度偏慢 (" + fmtSpd(speedStat()) + "/" + fmtSpd(recStat(nz)) + ")", 2.2) : tell("进入【" + worlds[nz] + "】！", 1.8))), P.moving) {
       const target = Math.atan2(x, -z);
       heading += Math.atan2(sin(target - heading), cos(target - heading)) * (1 - Math.exp(-dt * 17)), P.step += dt * (13 + S.speed * 0.22), Math.abs(x) > 0.04 && (P.face = x < 0 ? -1 : 1), walkT -= dt, walkT <= 0 && P.y === 0 && (walkT = 0.14, burst(P.x, P.z, "#ffefb7", 1));
     }
@@ -1415,12 +1418,12 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
   }
   const farmBoard = makeSignBoard(512, 256, (cx, w, h, land, price, canBuy) => {
     paintUpgradeBoard(cx, w, h, "农田  Lv." + (land - 2) + "  (" + land + "/6)", land < 6 ? "升级至 Lv." + (land - 1) + " (+1 块田)" : "已达最高等级", land >= 6 ? "已满级" : num(price) + " 金币", canBuy, land >= 6);
-  }), treadmillBoard = makeSignBoard(512, 256, (cx, w, h, lv, cost, canBuy) => {
-    paintUpgradeBoard(cx, w, h, "跑步机  Lv." + lv, "下级 Lv." + (lv + 1) + " · 速率 ×" + (1 + lv * 0.75).toFixed(2), num(cost) + " 金币", canBuy, !1);
+  }), treadmillBoard = makeSignBoard(512, 256, (cx, w, h, lv, curR, nxtR, cost, canBuy) => {
+    paintUpgradeBoard(cx, w, h, "跑步机  Lv." + lv, "+" + fmtSpd(curR) + "/秒 → +" + fmtSpd(nxtR) + "/秒", num(cost) + " 金币", canBuy, !1);
   }), zoneBoards = Array.from({ length: 13 }, (_, idx) => idx === 0 ? null : makeSignBoard(512, 256, (cx, w, h, ok, rec, gs) => {
     cx.clearRect(0, 0, w, h);
     const bg = idx === 12 ? "#3d1d2d" : idx === 8 ? "#1b274a" : idx === 7 ? "#2e2257" : idx === 9 ? "#2b1e38" : "#d99f5b", bd = idx === 12 ? "#ff5c14" : idx === 8 ? "#42fff6" : idx === 7 ? "#b579fa" : idx === 9 ? "#ff8c19" : "#6b3e1f", dark = idx === 7 || idx === 8 || idx === 9 || idx === 12;
-    drawRBox(cx, 6, 6, w - 12, h - 12, 24, bg, bd, 10), drawBoardText(cx, worlds[idx], w / 2, 58, 48, "#ffe46b", "#3d1d0c", 9), drawRBox(cx, 40, 104, w - 80, 68, 20, ok ? "#1f6127" : "#781915", "#23120a", 5), drawBoardText(cx, "推荐速度 " + rec + " m/s", w / 2, 139, 34, ok ? "#88ff70" : "#ff6b5e", "#1a0d08", 6), drawBoardText(cx, realms[idx][0] + " · 守卫 " + gs + " m/s", w / 2, 208, 26, dark ? "#fff2cf" : "#4a2812", dark ? "#201228" : null, 5);
+    drawRBox(cx, 6, 6, w - 12, h - 12, 24, bg, bd, 10), drawBoardText(cx, worlds[idx], w / 2, 58, 48, "#ffe46b", "#3d1d0c", 9), drawRBox(cx, 40, 104, w - 80, 68, 20, ok ? "#1f6127" : "#781915", "#23120a", 5), drawBoardText(cx, "推荐速度 " + rec, w / 2, 139, 34, ok ? "#88ff70" : "#ff6b5e", "#1a0d08", 6), drawBoardText(cx, realms[idx][0] + " · 速度 " + gs, w / 2, 208, 26, dark ? "#fff2cf" : "#4a2812", dark ? "#201228" : null, 5);
   }));
   function submitDoubleSign(board, x, y, z, ry, w, h) {
     const m = mat(x, y, -z, ry);
@@ -1457,12 +1460,12 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
       }
       const lp = landPrice(), lOk = S.land < 6 && S.cash >= lp;
       farmBoard.update(S.land + ":" + num(lp) + ":" + (lOk ? 1 : 0), S.land, lp, lOk), submitDoubleSign(farmBoard, landSign.x, 1.78, landSign.z, 0.32, 2.46, 1.3);
-      const tc = trainerPrice(), tOk = S.cash >= tc;
-      treadmillBoard.update(S.trainer + 1 + ":" + num(tc) + ":" + (tOk ? 1 : 0), S.trainer + 1, tc, tOk), submitDoubleSign(treadmillBoard, treadmillSign.x, 1.78, treadmillSign.z, -0.38, 2.46, 1.3);
+      const tc = trainerPrice(), tOk = S.cash >= tc, cr = trainerRate(S.trainer), nr = trainerRate(S.trainer + 1);
+      treadmillBoard.update(S.trainer + 1 + ":" + cr + ":" + num(tc) + ":" + (tOk ? 1 : 0), S.trainer + 1, cr, nr, tc, tOk), submitDoubleSign(treadmillBoard, treadmillSign.x, 1.78, treadmillSign.z, -0.38, 2.46, 1.3);
     }
     for (let w = Math.max(1, visMin); w <= visMax; w++) {
-      const ok = speed() >= recSpeed(w), zb = zoneBoards[w];
-      zb.update(ok ? 1 : 0, ok, recSpeed(w).toFixed(1), guardSpeed(w).toFixed(1));
+      const ok = speedStat() >= recStat(w), zb = zoneBoards[w];
+      zb.update(ok ? 1 : 0, ok, fmtSpd(recStat(w)), fmtSpd(guardStat(w)));
       for (const mnt of zoneSignMounts[w]) submitDoubleSign(zb, mnt.x, mnt.y, mnt.z, mnt.ry, mnt.w, mnt.h);
     }
     let run = running ? sin(runPhase) : P.moving ? sin(P.step) : 0, dy = Math.abs(run) * (running ? 0.09 : 0.063) + sin(clock * 3) * 0.014, body;
@@ -1514,7 +1517,7 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
     });
   }
   function task() {
-    if (mode === "shop") return S.cleared[S.world] && S.world < 12 && S.speed >= need(S.world + 1) ? "下一座花园已解锁，结束训练可前往" : "跑步机自动训练中，速度持续提升";
+    if (mode === "shop") return S.cleared[S.world] && S.world < 12 && speedStat() >= recStat(S.world + 1) ? "下一座花园已解锁，结束训练可前往" : "跑步机自动训练中，速度持续提升";
     if (mode === "bag") return "选择背包种袋排序、播种或出售";
     if (mode === "refresh") return "按稀有度刷新农田种袋，再去采集";
     if (carrying) return "躲开" + realms[carrying.w][0] + "，冲回安全线！";
@@ -1560,11 +1563,13 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
   }
   function hud() {
     const t = top, l = safe;
-    box(l, t, 198, 48, 22, "#203f36eb", "#fff3c5", 2.5), coin(l + 24, t + 24, 0.95), text(num(S.cash), l + 48, t + 25, 22, white, null, "left"), text("+" + num(income()) + "/秒", l + 186, t + 25, 15, "#baf399", null, "right"), box(l, t + 56, 137, 40, 18, speedPillPulse > 0 ? "#28594cef" : "#203f36df", speedPillPulse > 0 ? "#96ef32" : "#fff3c5", speedPillPulse > 0 ? 2.6 : 2), icon(l + 24, t + 76, "shoe"), text((mode === "shop" ? speed().toFixed(2) : speed().toFixed(1)) + " m/s", l + 83, t + 77, mode === "shop" ? 16 : 18, speedPillPulse > 0 ? "#baf399" : white);
+    box(l, t, 198, 48, 22, "#203f36eb", "#fff3c5", 2.5), coin(l + 24, t + 24, 0.95), text(num(S.cash), l + 48, t + 25, 22, white, null, "left"), text("+" + num(income()) + "/秒", l + 186, t + 25, 15, "#baf399", null, "right"), box(l, t + 56, 137, 40, 18, speedPillPulse > 0 ? "#28594cef" : "#203f36df", speedPillPulse > 0 ? "#96ef32" : "#fff3c5", speedPillPulse > 0 ? 2.6 : 2), icon(l + 24, t + 76, "shoe");
+    const spdTxt = fmtSpd(speedStat());
+    text(spdTxt, l + 83, t + 77, spdTxt.length > 5 ? 18 : 22, speedPillPulse > 0 ? "#baf399" : white);
     let m = W / 2;
-    if (box(m - 169, t, 338, 67, 24, carrying ? "#4a171ae8" : "#173c36e8", carrying ? "#ff7862" : "#fffbdd", 2.6), text(inHome() ? "安全家园" : S.world + 1 + " / 13   " + worlds[S.world], m, t + 18, 17, "#ffdb73"), text(task(), m, t + 44, 19, white), !mode && !carrying && !inHome() && S.world >= 1 && speed() < recSpeed(S.world)) {
-      const bw = Math.min(410, W - 280), bx2 = m - bw / 2, by2 = t + 76;
-      box(bx2, by2 + 2, bw, 36, 18, "#9a5508", ink, 2), box(bx2, by2, bw, 36, 18, "#ffcf42", ink, 2.4), dot(bx2 + 20, by2 + 18, 12, white, ink, 2), text("!", bx2 + 20, by2 + 19, 17, "#d92b21"), box(bx2 + 38, by2 + 6, 136, 24, 11, "#e63b32", ink, 1.8), text(speed().toFixed(1) + " / " + recSpeed(S.world).toFixed(1) + " m/s", bx2 + 106, by2 + 19, 13, white), text("进入【" + worlds[S.world] + "】速度不足！", bx2 + 184, by2 + 19, 14.5, ink, null, "left");
+    if (box(m - 169, t, 338, 67, 24, carrying ? "#4a171ae8" : "#173c36e8", carrying ? "#ff7862" : "#fffbdd", 2.6), text(inHome() ? "安全家园" : S.world + 1 + " / 13   " + worlds[S.world], m, t + 18, 17, "#ffdb73"), text(task(), m, t + 44, 19, white), !mode && !carrying && !inHome() && S.world >= 1 && speedStat() < recStat(S.world)) {
+      const bw = Math.min(436, W - 260), bx2 = m - bw / 2, by2 = t + 76;
+      box(bx2, by2 + 2, bw, 36, 18, "#9a5508", ink, 2), box(bx2, by2, bw, 36, 18, "#ffcf42", ink, 2.4), dot(bx2 + 20, by2 + 18, 12, white, ink, 2), text("!", bx2 + 20, by2 + 19, 17, "#d92b21"), box(bx2 + 38, by2 + 6, 154, 24, 11, "#e63b32", ink, 1.8), text(fmtSpd(speedStat()) + " / " + fmtSpd(recStat(S.world)) + " 速度", bx2 + 115, by2 + 19, 13, white), text("进入【" + worlds[S.world] + "】速度不足！", bx2 + 200, by2 + 19, 14.5, ink, null, "left");
     }
     let x = W - l;
     if (button(x - 50, t, 49, 46, "", () => panel("pause")), icon(x - 25, t + 23, "pause"), button(x - 108, t, 49, 46, "", () => {
@@ -1600,13 +1605,13 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
     }
   }
   function access(i) {
-    return i === 0 || S.cleared[i - 1] && S.speed >= need(i);
+    return i === 0 || S.cleared[i - 1] && speedStat() >= recStat(i);
   }
   function overlay() {
     const bagCosts = [120, 420, 1200], bagPrice = S.bagCap >= 8 ? 0 : bagCosts[S.bagCap - 5];
     if (mode === "shop") {
       let cost = trainerPrice(), price = landPrice(), dw = Math.min(W - 40, 740), dh = 132, dx = (W - dw) / 2, dy = H - dh - 14, bw = (dw - 80) / 4;
-      if (box(dx, dy + 5, dw, dh, 24, "#27534588", ink, 3), box(dx, dy, dw, dh, 24, "#fffae5f2", ink, 3), text("跑步训练中  ·  Lv." + S.speed + " (" + speed().toFixed(2) + " m/s, +" + spdRate().toFixed(2) + "/s)", dx + 22, dy + 24, 16, green, null, "left"), text("跑步机 Lv." + (S.trainer + 1) + " (×" + (1 + S.trainer * 0.75).toFixed(2) + ")  ·  田地 " + S.land + "/6", dx + dw - 22, dy + 24, 15, ink, null, "right"), box(dx + 22, dy + 44, dw - 44, 20, 10, "#dbdbc3"), S.train > 0 && box(dx + 22, dy + 44, Math.max(14, (dw - 44) * S.train), 20, 10, levelFlash > 0 ? "#ffd84d" : "#68bc63"), text(Math.floor(S.train * 100) + "%", dx + dw / 2, dy + 55, 14, ink), button(dx + 22, dy + 74, bw, 46, "升级跑步机 " + num(cost), upgradeTrainer, "#b6e7a3", 16), button(dx + 34 + bw, dy + 74, bw, 46, S.land >= 6 ? "田地已满 6 块" : "扩建田地 " + price, upgradeLand, "#ffd997", 16), button(dx + 46 + bw * 2, dy + 74, bw, 46, S.bagCap >= 8 ? "背包已满 8 格" : "扩建背包 " + num(bagPrice), () => {
+      if (box(dx, dy + 5, dw, dh, 24, "#27534588", ink, 3), box(dx, dy, dw, dh, 24, "#fffae5f2", ink, 3), text("跑步训练中  ·  速度 " + fmtSpd(speedStat()) + " (+" + fmtSpd(trainerRate()) + "/秒)", dx + 22, dy + 24, 16, green, null, "left"), text("跑步机 Lv." + (S.trainer + 1) + " (+" + fmtSpd(trainerRate()) + "/秒)  ·  田地 " + S.land + "/6", dx + dw - 22, dy + 24, 15, ink, null, "right"), box(dx + 22, dy + 44, dw - 44, 20, 10, "#dbdbc3"), S.train > 0 && box(dx + 22, dy + 44, Math.max(14, (dw - 44) * S.train), 20, 10, levelFlash > 0 ? "#ffd84d" : "#68bc63"), text(Math.floor(S.train * 100) + "%", dx + dw / 2, dy + 55, 14, ink), button(dx + 22, dy + 74, bw, 46, "升级跑步机 " + num(cost), upgradeTrainer, "#b6e7a3", 16), button(dx + 34 + bw, dy + 74, bw, 46, S.land >= 6 ? "田地已满 6 块" : "扩建田地 " + price, upgradeLand, "#ffd997", 16), button(dx + 46 + bw * 2, dy + 74, bw, 46, S.bagCap >= 8 ? "背包已满 8 格" : "扩建背包 " + num(bagPrice), () => {
         S.bagCap >= 8 || (S.cash >= bagPrice ? (S.cash -= bagPrice, S.bagCap++, sound(720), tell("背包扩建至 " + S.bagCap + " 格！"), save()) : tell("还差 " + Math.ceil(bagPrice - S.cash) + " 金币"));
       }, "#d4ecff", 16), button(dx + 58 + bw * 3, dy + 74, bw, 46, "结束训练", () => panel(""), "#ffda5b", 18), msgT > 0) {
         let mw = Math.min(W - 80, message.length * 20 + 48);
@@ -1619,11 +1624,11 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
     c.fillStyle = "rgba(14,38,42,.53)", c.fillRect(0, 0, W, H), box(x - w / 2, y - h / 2 + 7, w, h, 32, "#876339", ink, 4), box(x - w / 2, y - h / 2, w, h, 32, "#fffae5", ink, 4);
     let t = y - h / 2, titles = { map: "花园地图", atlas: "我的植物图鉴", refresh: "农田种袋刷新", bag: "我的背包  (" + S.bags.length + "/" + S.bagCap + ")", pause: "休息一下", lost: "种袋掉啦！", win: "龙息秘境通关！" };
     if (text(titles[mode], x, t + 40, 30, green), ["lost", "win"].includes(mode) || button(x + w / 2 - 66, t + 16, 46, 43, "×", () => panel(""), "#ffe6b2", 30), mode === "map")
-      text("也可直接向前奔跑穿梭各区  ·  已解锁区域可一键传送 (当前 Lv." + S.speed + ")", x, t + 80, 16.5), button(x - 337, t + 98, 210, 36, "返回安全家园", teleportHome, "#c8f5c4", 15), worlds.forEach((n, i) => {
+      text("也可直接向前奔跑穿梭各区  ·  已解锁区域可一键传送 (当前速度 " + fmtSpd(speedStat()) + ")", x, t + 80, 16.5), button(x - 337, t + 98, 210, 36, "返回安全家园", teleportHome, "#c8f5c4", 15), worlds.forEach((n, i) => {
         let a = x - 337 + i % 4 * 171, b = t + 144 + Math.floor(i / 4) * 78, ok = access(i);
         button(a, b, 159, 65, "", () => {
-          ok && !carrying ? teleportZone(i) : (panel(""), tell(ok ? "请先把手中种袋带回安全线" : "先在上一园开花，并练到 Lv." + need(i)));
-        }, S.world === i ? "#ffe283" : ok ? "#c1ec9a" : "#e1e2d5"), text(i + 1 + "  " + n, a + 79, b + 21, 17), text(realms[i][0] + " " + guardSpeed(i).toFixed(1) + "m/s · " + (S.world === i ? "当前" : S.cleared[i] ? "已开花" : ok ? "传送" : "Lv." + need(i)), a + 79, b + 47, 12.5, ok ? green : "#67756e");
+          ok && !carrying ? teleportZone(i) : (panel(""), tell(ok ? "请先把手中种袋带回安全线" : "先在上一园开花，并将速度练到 " + fmtSpd(recStat(i))));
+        }, S.world === i ? "#ffe283" : ok ? "#c1ec9a" : "#e1e2d5"), text(i + 1 + "  " + n, a + 79, b + 21, 17), text(realms[i][0] + " " + fmtSpd(guardStat(i)) + " · " + (S.world === i ? "当前" : S.cleared[i] ? "已开花" : ok ? "传送" : "需 " + fmtSpd(recStat(i))), a + 79, b + 47, 12.5, ok ? green : "#67756e");
       });
     else if (mode === "refresh") {
       text("当前 " + worlds[S.world] + " 5 处种袋   ·   点击卡片直接前往采集", x, t + 76, 17, ink);
@@ -1688,7 +1693,7 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
     } else {
       let lost = mode === "lost", win = mode === "win";
       text(lost ? "守卫追上了你，已种下的植物都还在。" : win ? "转生保留图鉴，永久提升 25% 产金和 15% 训练效率。" : "找到种袋，长按取走，再冲回安全线内存入背包。", x, t + 104, 21), text(lost ? "试试早点往回跑，或先升级跑步机提升速度！" : "带回 " + S.delivered + " 袋   ·   发现 " + Object.keys(S.seen).length + " 种植物   ·   转生 " + S.stars + " 次", x, t + 148, 18, green), button(x - 282, t + 198, 264, 62, lost ? "再试一次" : "继续游戏", () => lost ? reset(!0) : panel(""), "#ffda5b", 23), button(x + 18, t + 198, 264, 62, win ? "转生并重新出发" : lost ? "回家去训练" : "回到家园", () => {
-        win && Object.assign(S, { cash: 0, speed: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, fields: {}, cleared: {}, train: 0, stars: S.stars + 1 }), reset(!1), lost && panel("shop");
+        win && Object.assign(S, { cash: 0, speed: 0, spd: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, fields: {}, cleared: {}, train: 0, stars: S.stars + 1 }), reset(!1), lost && panel("shop");
       }, "#c0e8aa", 20);
     }
     if (msgT > 0) {
@@ -1752,9 +1757,9 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
     if (gq.visible && gq.y > top + 80 && gq.y < H - 80)
       if (carrying) {
         const distG = Math.hypot(P.x - gObj.x, P.z - gObj.z), jx = distG < 6 ? sin(clock * 35) * 3 : 0;
-        label("! 追击中 " + distG.toFixed(1) + "m", gq.x + jx, gq.y, "#e62218"), text("!", gq.x + jx, gq.y - 28, 28, "#ff3528", white);
+        label("! 追击中 " + Math.max(1, Math.ceil(distG)) + "m", gq.x + jx, gq.y, "#e62218"), text("!", gq.x + jx, gq.y - 28, 28, "#ff3528", white);
       } else
-        label(realms[gObj.w][0] + " " + guardSpeed(gObj.w).toFixed(1) + " m/s", gq.x, gq.y, speed() < guardSpeed(gObj.w) + 0.35 ? "#b83227" : "#4e3d36");
+        label(realms[gObj.w][0] + " " + fmtSpd(guardStat(gObj.w)), gq.x, gq.y, speedStat() < recStat(gObj.w) ? "#b83227" : "#4e3d36");
     chaseTension(), flash > 0 && (c.fillStyle = "rgba(255,65,42," + flash * 0.37 + ")", c.fillRect(0, 0, W, H));
   }
   function render(dt) {
@@ -1870,7 +1875,7 @@ void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c
     }
   }
   function state() {
-    return { camera: { yaw, pitch, zoom, eye: [eye.x, eye.y, eye.z] }, selfId: "player-1", players: { "player-1": { connected: !0, x: P.x, y: P.y, z: P.z } }, phase: contextLost ? "loading" : mode === "lost" ? "lost" : mode === "win" ? "won" : mode || "playing", result: mode || null, carrying: !!carrying, carriedBag: carrying, bag: S.bags.length ? S.bags[clamp(selectedBag, 0, S.bags.length - 1)].w : null, bags: S.bags.slice(), bagCap: S.bagCap, selectedBag, fieldBags: fieldBags().map((b) => ({ ...b })), popups: popups.length, world: S.world, guardian: realms[S.world][0], guardSpeed: guardSpeed(), obstacles: obstacles().length, land: S.land, landCost: landPrice(), trainer: S.trainer, trainerCost: trainerPrice(), tooSlow: !inHome() && S.world >= 1 && speed() < recSpeed(S.world), chaseDanger, zoneStart: zoneStart(S.world), inHome: inHome(), landmark: realms[S.world][1], elevation: 0, cash: S.cash, plots: S.plots, level: S.speed, delivered: S.delivered, action: context()[0], income: income(), sound: S.sound, train: S.train, training: mode === "shop", speed: speed() };
+    return { camera: { yaw, pitch, zoom, eye: [eye.x, eye.y, eye.z] }, selfId: "player-1", players: { "player-1": { connected: !0, x: P.x, y: P.y, z: P.z } }, phase: contextLost ? "loading" : mode === "lost" ? "lost" : mode === "win" ? "won" : mode || "playing", result: mode || null, carrying: !!carrying, carriedBag: carrying, bag: S.bags.length ? S.bags[clamp(selectedBag, 0, S.bags.length - 1)].w : null, bags: S.bags.slice(), bagCap: S.bagCap, selectedBag, fieldBags: fieldBags().map((b) => ({ ...b })), popups: popups.length, world: S.world, guardian: realms[S.world][0], guardSpeed: guardStat(), recSpeed: recStat(S.world), trainRate: trainerRate(), obstacles: obstacles().length, land: S.land, landCost: landPrice(), trainer: S.trainer, trainerCost: trainerPrice(), tooSlow: !inHome() && S.world >= 1 && speedStat() < recStat(S.world), chaseDanger, zoneStart: zoneStart(S.world), inHome: inHome(), landmark: realms[S.world][1], elevation: 0, cash: S.cash, plots: S.plots, level: S.speed, delivered: S.delivered, action: context()[0], income: income(), sound: S.sound, train: S.train, training: mode === "shop", speed: speedStat() };
   }
   const api = { getState: state, getStats: () => ({ fps: Math.round(1 / dtAvg), drawCalls: draws, triangles: tris, entities: 50 + fx.length, tick }), sendAction: (a) => (a.type === "restart" && reset(), a.type === "act" && action(), a.type === "release" && (held = !1), a.type === "jump" && jump(), state()), runSelfTests: () => ({ finite: [P.x, P.z, S.cash, heightAt(P.z), eye.x, eye.y, eye.z].every(Number.isFinite), bounded: Math.abs(P.x) <= WORLD_HALF_W + 0.5, validLand: S.land >= 3 && S.land <= 6, validBag: S.bags.length <= S.bagCap, validField: fieldBags().length === 5, noDoubleBag: !carrying || S.bags.length < S.bagCap }), tuning: { get: () => ({ ...cfg }), set: (v) => {
     for (let k in cfg) Number.isFinite(v[k]) && v[k] > 0 && (cfg[k] = v[k]);

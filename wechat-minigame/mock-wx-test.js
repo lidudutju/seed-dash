@@ -12,6 +12,7 @@ function wait(ms){for(let i=0;i<ms;i+=33){let f=cb;cb=null;t+=33;f(t);assert(cb,
 function touch(k,x,y,id=1){handlers[k]({changedTouches:[{identifier:id,clientX:x,clientY:y}]})}
 function tap(x=964,y=496,ms=40){touch('down',x,y);wait(ms);touch('up',x,y);wait(70)}
 wait(100);
+assert.equal(state().speed,60);assert(Number.isInteger(state().speed));assert.equal(state().guardSpeed,40);
 // Camera orbit, pitch, simultaneous joystick, pinch zoom, recenter
 touch('down',740,290);touch('move',478,310);wait(60);
 assert(Math.abs(state().camera.yaw-1.572)<.01);assert(state().camera.pitch>.42);
@@ -29,16 +30,16 @@ delete require.cache[require.resolve('./game.js')];game=require('./game.js');wai
 tap();wait(3600);tap(964,496,730);wait(5200);assert.equal(state().phase,'lost');tap(384,384);assert.equal(state().phase,'playing');
 // Walk to treadmill & train
 touch('down',122,489);touch('move',170,480);wait(750);touch('up',170,480);
-tap(88,177);assert.equal(state().phase,'shop');wait(1200);assert(state().popups>0,'speed popups active');wait(6900);assert(state().level>=2);tap(799,551);assert.equal(state().phase,'playing');
+tap(88,177);assert.equal(state().phase,'shop');wait(1200);assert(state().popups>0,'speed popups active');wait(6900);assert(state().level>=2);assert(state().speed>=150,'big speed grew past 150');tap(799,551);assert.equal(state().phase,'playing');
 // Refresh & Map modals
-assert.equal(state().fieldBags.length,5);assert(state().obstacles>=4,'obstacles spawned');assert(state().guardSpeed>5,'guard speed exposed');
+assert.equal(state().fieldBags.length,5);assert(state().obstacles>=4,'obstacles spawned');assert.equal(state().guardSpeed,40,'guard speed exposed');
 tap(984,239);assert.equal(state().phase,'refresh');tap(298,369);tap(869,105);assert.equal(state().phase,'playing');
 tap(984,127);assert.equal(state().phase,'map');tap(447,237);wait(100);assert.equal(state().world,1);
 
 // Stitched continuous walking across zones + direct Farm & Treadmill signboard upgrades
 {
  const rich=JSON.parse(db['seed.dash.v1']);
- Object.assign(rich,{world:0,plots:[],bags:[],bagCap:5,field:null,fields:{},cash:5000,speed:0,trainer:0,land:3});
+ Object.assign(rich,{world:0,plots:[],bags:[],bagCap:5,field:null,fields:{},cash:5000,speed:0,spd:0,trainer:0,land:3});
  db['seed.dash.v1']=JSON.stringify(rich);delete require.cache[require.resolve('./game.js')];game=require('./game.js');wait(120);
  // Walk forward continuously through Zone 0 archway into Zone 1 and Zone 2 without opening map!
  touch('down',122,489);touch('move',122,425);
@@ -74,7 +75,7 @@ tap(984,127);assert.equal(state().phase,'map');tap(447,237);wait(100);assert.equ
 const allCleared=Object.fromEntries(Array.from({length:13},(_,k)=>[k,true]));
 for(let index=0;index<13;index++){
  const start=JSON.parse(db['seed.dash.v1']);
- Object.assign(start,{world:index,plots:[],bags:[],bagCap:5,field:null,fields:{},speed:62,train:0,cleared:allCleared,cash:0});
+ Object.assign(start,{world:index,plots:[],bags:[],bagCap:5,field:null,fields:{},speed:62,spd:800000,train:0,cleared:allCleared,cash:0});
  db['seed.dash.v1']=JSON.stringify(start);delete require.cache[require.resolve('./game.js')];game=require('./game.js');wait(120);
  assert.equal(state().world,index,'loaded in zone '+index);
  tap();wait(3200);assert.equal(state().action,'长按取袋','approach '+index);tap(964,496,705);assert(state().carrying);tap();wait(3600);assert.equal(state().bag,index,'return '+index);

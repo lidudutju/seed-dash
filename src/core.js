@@ -21,13 +21,23 @@ const zoneStart=w=>SAFE_Z+w*ZONE_LEN;
 const zoneEnd=w=>zoneStart(w)+ZONE_LEN;
 const zoneAt=z=>z<SAFE_Z?0:clamp(Math.floor((z-SAFE_Z)/ZONE_LEN),0,12);
 const inHome=()=>P.z<SAFE_Z;
+const BASE_SPD=60;
+const guardStats=[40,120,320,800,2000,4200,8500,16000,32000,65000,125000,250000,500000];
+const recStats=[60,150,400,1000,2500,5000,10000,20000,40000,80000,150000,300000,600000];
+const fmtSpd=n=>{
+ n=Math.floor(n);
+ if(n>=1e6)return Math.floor(n/1e6)+'M';
+ if(n>=1e5)return Math.floor(n/1e3)+'K';
+ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+};
 let nextBagId=1;
-let S={cash:0,speed:0,trainer:0,land:3,bagCap:5,world:0,bags:[],plots:[],field:null,fields:{},seen:{},cleared:{},stars:0,sound:true,delivered:0,train:0};
+let S={cash:0,speed:0,spd:0,trainer:0,land:3,bagCap:5,world:0,bags:[],plots:[],field:null,fields:{},seen:{},cleared:{},stars:0,sound:true,delivered:0,train:0};
 try{
  const old=WX?wx.getStorageSync(key):localStorage.getItem(key);
  if(old){
   const d=JSON.parse(old);
   Object.assign(S,d);
+  if(d.spd===undefined&&d.speed>0)S.spd=d.speed>=50?800000:Math.round(BASE_SPD*(1.25**d.speed)-BASE_SPD);
   if(!Array.isArray(d.bags)){S.bags=d.bag!==null&&d.bag!==undefined?[{w:d.bag,r:0}]:[]}
   delete S.bag;
   S.bagCap=clamp(S.bagCap||5,5,8);
@@ -64,17 +74,24 @@ let beltPos=0,runPhase=0,mountT=1,mountFrom=null,camGoal=null,savedCam=null,trai
 let selectedBag=0,popups=[],speedPopT=0,speedPillPulse=0,chaseDanger=0,camShake=0,heartbeatT=0;
 const D=()=>zoneEnd(S.world);
 const sx=(w=S.world)=>[.5,-2.5,2.5,0,3,-3][w%6];
-const speed=()=>cfg.speed+(S.speed+S.train)*.45+S.stars*.6;
-const spdRate=()=>(1+S.trainer*.75)*(1+S.stars*.15)*.45/(3.8+S.speed*.24);
+const trainerRate=(lv=S.trainer)=>{
+ const t=[12,25,55,120,250,500,1000,2200];
+ const base=lv<t.length?t[lv]:Math.round(2200*1.85**(lv-7));
+ return Math.round(base*(1+S.stars*.25));
+};
+const speedStat=()=>Math.floor(BASE_SPD+S.spd+S.stars*40);
+const guardStat=(w=S.world)=>guardStats[w];
+const recStat=(w=S.world)=>recStats[w];
+const moveSpeed=s=>s<=BASE_SPD?cfg.speed*(.38+.62*(s/BASE_SPD)):Math.min(34,cfg.speed+Math.log2(s/BASE_SPD)*1.65);
+const speed=()=>moveSpeed(speedStat());
 const bagValue=(w,r,mult=1)=>Math.round((2+w*3)*rarityMult[r]*mult);
 const refreshCost=minR=>minR===0?0:[0,20,80,300,1000,3500][minR]*(1+S.world);
 const landSign={x:-3.5,z:1.5},treadmillPos={x:5.6,z:.4},treadmillSign={x:8.5,z:1.5};
-const guardSpeed=(w=S.world)=>cfg.guard+w*1.45;
-const recSpeed=w=>w===0?cfg.speed:guardSpeed(w)+1.35;
+const guardSpeed=(w=S.world)=>Math.min(28,moveSpeed(guardStat(w))*.85);
+const recSpeed=recStat;
 const trainerPrice=()=>25*(S.trainer+1)**2;
 const landPrice=()=>S.land>=6?0:(S.land-2)**2*35;
 const need=i=>i*2;
-const needSpeed=i=>cfg.speed+need(i)*.45;
 const plot=i=>({x:-6-(i%3)*2.85,z:1.6-Math.floor(i/3)*2.95});
 const dist=(x,z)=>Math.hypot(P.x-x,P.z-z);
 const income=()=>S.plots.reduce((a,p)=>a+(p&&p.open?p.value:0),0)*(1+Object.keys(S.seen).length*.03+S.stars*.25);
@@ -159,7 +176,7 @@ function teleportZone(w){
  w=clamp(w,0,12);S.world=w;ensureField(w);
  Object.assign(P,{x:0,z:w===0?-1.2:zoneStart(w)+2.2,y:0,vy:0,moving:false});
  heading=PI;dest=null;auto='';mode='';recenter();sound(760,.24,.06,'triangle',1180);
- tell('抵达'+worlds[w]+'！守卫速度 '+guardSpeed(w).toFixed(1)+' m/s',2.6);save()
+ tell('抵达'+worlds[w]+'！守卫速度 '+fmtSpd(guardStat(w)),2.6);save()
 }
 function go(x,z,a=''){z=clamp(z,-10.2,zoneEnd(12)-1.5);dest={x:confine(x,z),z};auto=a}
 function panel(m){
@@ -242,7 +259,7 @@ function upgradeTrainer(){
   burst(treadmillPos.x,treadmillPos.z,'#96ef32',24);
   addPopup('跑步机 Lv.'+(S.trainer+1)+'!','level',0,-24,0,treadmillSign.x,treadmillSign.z,1.6);
   sound(720,.2,.06,'sine',1120);
-  tell('跑步机升级至 Lv.'+(S.trainer+1)+'！(速率 ×'+(1+S.trainer*.75).toFixed(2)+')');
+  tell('跑步机升级至 Lv.'+(S.trainer+1)+'！(+'+fmtSpd(trainerRate())+' 速度/秒)');
   save();return true
  }
  tell('金币不足，升级还差 '+num(Math.ceil(cost-S.cash))+' 金币');return false
@@ -267,8 +284,9 @@ function take(idx){
  sound(540,.14,.07,'sawtooth',880);sound(260,.28,.07,'square',160);save()
 }
 function train(dt){
+ S.spd+=trainerRate()*dt;
  S.train+=dt*(1+S.trainer*.75)*(1+S.stars*.15)/(3.8+S.speed*.24);
- if(S.train>=1){S.train-=1;S.speed++;levelFlash=1;burst(treadmillPos.x,treadmillPos.z,gold,24);addPopup('★ 速度 Lv.'+S.speed+'!','level',0,-48,0,treadmillPos.x,treadmillPos.z,1.9);tell('训练升级！Lv.'+S.speed+' · '+speed().toFixed(2)+' m/s',2.2);sound(650,.22,.05,'sine',1100);save()}
+ if(S.train>=1){S.train-=1;S.speed++;levelFlash=1;burst(treadmillPos.x,treadmillPos.z,gold,24);addPopup('★ 速度 '+fmtSpd(speedStat())+'!','level',0,-48,0,treadmillPos.x,treadmillPos.z,1.9);tell('速度突破！当前速度 '+fmtSpd(speedStat()),2.2);sound(650,.22,.05,'sine',1100);save()}
 }
 function mud(w=S.world){
  const z0=zoneStart(w),arr=[],cnt=Math.min(4,2+Math.floor(w/4));
@@ -339,7 +357,7 @@ function update(dt){
   speedPopT-=dt;
   if(mountT>=.85&&speedPopT<=0){
    speedPopT=.36;speedPillPulse=1;
-   addPopup('+'+spdRate().toFixed(2)+'/s','speed',(Math.random()-.5)*150,(Math.random()-.5)*65-20,(Math.random()-.5)*26);
+   addPopup('+'+fmtSpd(trainerRate())+'/秒','speed',(Math.random()-.5)*150,(Math.random()-.5)*65-20,(Math.random()-.5)*26);
   }
   for(let f of fx){f.x+=dt*f.vx;f.z+=dt*f.vz;f.y+=dt*f.vy;f.vy-=14*dt;f.life-=dt}fx=fx.filter(f=>f.life>0&&f.y>0);
   for(let u of popups)u.life-=dt;popups=popups.filter(u=>u.life>0);
@@ -401,7 +419,7 @@ function update(dt){
  if(nz!==S.world){
   S.world=nz;ensureField(nz);
   if(!carrying&&!inHome()){
-   if(speed()<recSpeed(nz))tell('进入【'+worlds[nz]+'】！速度偏慢 ('+speed().toFixed(1)+'/'+recSpeed(nz).toFixed(1)+' m/s)',2.2);
+   if(speedStat()<recStat(nz))tell('进入【'+worlds[nz]+'】！速度偏慢 ('+fmtSpd(speedStat())+'/'+fmtSpd(recStat(nz))+')',2.2);
    else tell('进入【'+worlds[nz]+'】！',1.8);
   }
  }
