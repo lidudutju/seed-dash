@@ -15,7 +15,8 @@ const rarityBg=['#3f7a38','#1f65a8','#6a34a6','#b36a00','#a81d55','#0d8a8a'];
 const rarityBag=['#f0b35e','#4ab3ff','#c278ff','#ffd038','#ff4f93','#5ef5eb'];
 const rarityWeights=[46,26,15,8,3.8,1.2];
 const cfg={speed:7.4,guard:5.4,hold:.62,grow:6,jump:1.25,carry:.92};
-const SAFE_Z=4.0, ZONE_LEN=28, WORLD_HALF_W=15.5, FENCE_X=16.2, GATE_HALF_W=5.8, PLAYER_SCALE=.65;
+const SAFE_Z=4.0, ZONE_LEN=28, WORLD_HALF_W=15.5, FENCE_X=16.2, GATE_HALF_W=7.2, PLAYER_SCALE=.65;
+const gateHalfW=w=>[1,4,10].includes(w)?10.2:7.2;
 const zoneStart=w=>SAFE_Z+w*ZONE_LEN;
 const zoneEnd=w=>zoneStart(w)+ZONE_LEN;
 const zoneAt=z=>z<SAFE_Z?0:clamp(Math.floor((z-SAFE_Z)/ZONE_LEN),0,12);
@@ -357,8 +358,8 @@ function update(dt){
    x/=n;z/=n;const ux=x,uz=z;
    // Guide auto-pathfinding cleanly through the central archway when crossing a zone border fence.
    for(let w=1;w<13;w++){
-    const zb=zoneStart(w);
-    if((P.z-zb)*(dest.z-zb)<0&&Math.abs(P.x)>GATE_HALF_W-.9){
+    const zb=zoneStart(w),gw=gateHalfW(w);
+    if((P.z-zb)*(dest.z-zb)<0&&Math.abs(P.x)>gw-.9){
      const pull=(P.x>0?-1:1)*1.45;x+=pull;break
     }
    }
@@ -378,11 +379,11 @@ function update(dt){
  if(muddy)k*=.38;if(dest)k=Math.min(k,dist(dest.x,dest.z));
  const prevZ=P.z;
  P.z=clamp(P.z+z*k,-10.5,zoneEnd(12)-1.5);P.x=confine(P.x+x*k,P.z);P.moving=n>.05;
- // Divider fences between adjacent zones have a wide central gate (|X| <= GATE_HALF_W).
+ // Divider fences between adjacent zones have a biome-specific central gate (|X| <= gateHalfW(w)).
  if(P.y<.9){
   for(let w=1;w<13;w++){
-   const zb=zoneStart(w);
-   if(Math.abs(P.z-zb)<.52&&Math.abs(P.x)>GATE_HALF_W-.32){
+   const zb=zoneStart(w),gw=gateHalfW(w);
+   if(Math.abs(P.z-zb)<.52&&Math.abs(P.x)>gw-.32){
     P.z=prevZ<=zb?zb-.52:zb+.52;
    }
   }

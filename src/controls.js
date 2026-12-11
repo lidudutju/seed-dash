@@ -76,7 +76,7 @@ function chaseTension(){
 }
 function hud(){
  const t=top,l=safe;
- box(l,t,173,48,22,'#203f36eb','#fff3c5',2.5);coin(l+24,t+24,.95);text(num(S.cash),l+48,t+25,22,white,null,'left');text('+'+num(income())+'/秒',l+160,t+25,15,'#baf399',null,'right');
+ box(l,t,198,48,22,'#203f36eb','#fff3c5',2.5);coin(l+24,t+24,.95);text(num(S.cash),l+48,t+25,22,white,null,'left');text('+'+num(income())+'/秒',l+186,t+25,15,'#baf399',null,'right');
  box(l,t+56,137,40,18,speedPillPulse>0?'#28594cef':'#203f36df',speedPillPulse>0?'#96ef32':'#fff3c5',speedPillPulse>0?2.6:2);icon(l+24,t+76,'shoe');text((mode==='shop'?speed().toFixed(2):speed().toFixed(1))+' m/s',l+83,t+77,mode==='shop'?16:18,speedPillPulse>0?'#baf399':white);
  let m=W/2;
  box(m-169,t,338,67,24,carrying?'#4a171ae8':'#173c36e8',carrying?'#ff7862':'#fffbdd',2.6);text((inHome()?'安全家园':(S.world+1)+' / 13   '+worlds[S.world]),m,t+18,17,'#ffdb73');text(task(),m,t+44,19,white);
@@ -275,56 +275,6 @@ function markers(){worldHits=[];if(mode==='shop')return;
    }
   }
  }
- function signCard(x,y,w,h,sc,fn){
-  at(x,y,sc,()=>{
-   box(-w/2,-h/2+3,w,h,12,'#5d351a','#3a2110',2.2);
-   box(-w/2,-h/2,w,h,12,'#f7dfad','#734424',2.6);
-  });
-  if(fn)worldHits.push({x,y,hw:w*sc/2+4,hh:h*sc/2+4,fn});
- }
- // Farm Standing Upgrade Signboard
- if(!carrying&&P.z<18){
-  let sq=project(landSign.x,landSign.z,1.78);
-  if(sq.visible&&sq.d<36&&sq.y>top+82&&sq.y<H-84&&sq.x>safe+145&&sq.x<W-safe-135){
-   const sc=clamp(11.5/sq.d,.72,1.15),price=landPrice(),canBuy=S.land<6&&S.cash>=price;
-   signCard(sq.x,sq.y,154,78,sc,upgradeLand);
-   at(sq.x,sq.y,sc,()=>{
-    text('农田 Lv.'+(S.land-2)+' ('+S.land+'/6)',0,-22,14,'#5a3319');
-    text(S.land<6?'升级至 Lv.'+(S.land-1)+' (+1 块田)':'已达最高等级',0,-5,11.5,'#784826');
-    box(-64,6,128,26,9,S.land>=6?'#8ed37c':canBuy?'#4bd44b':'#ead8ad',ink,1.8);
-    if(S.land<6&&canBuy)coin(-44,19,.52);
-    text(S.land>=6?'已满级':num(price)+' 金币',S.land<6&&canBuy?8:0,19,12.5,S.land>=6||canBuy?white:'#5a3319',S.land>=6||canBuy?'#1f5e24':null);
-   });
-  }
-  // Treadmill Standing Upgrade Signboard
-  let tq=project(treadmillSign.x,treadmillSign.z,1.78);
-  if(tq.visible&&tq.d<36&&tq.y>top+82&&tq.y<H-84&&tq.x>safe+145&&tq.x<W-safe-135){
-   const sc=clamp(11.5/tq.d,.72,1.15),cost=trainerPrice(),canBuy=S.cash>=cost;
-   signCard(tq.x,tq.y,154,78,sc,upgradeTrainer);
-   at(tq.x,tq.y,sc,()=>{
-    text('跑步机 Lv.'+(S.trainer+1),0,-22,14,'#5a3319');
-    text('下级 Lv.'+(S.trainer+2)+' · ×'+(1+(S.trainer+1)*.75).toFixed(2),0,-5,11.5,'#784826');
-    box(-64,6,128,26,9,canBuy?'#4bd44b':'#ead8ad',ink,1.8);
-    if(canBuy)coin(-44,19,.52);
-    text(num(cost)+' 金币',canBuy?8:0,19,12.5,canBuy?white:'#5a3319',canBuy?'#1f5e24':null);
-   });
-  }
- }
- // Stitched Biome Gate Archway Signboards
- for(let w=Math.max(1,S.world);w<=Math.min(12,S.world+2);w++){
-  let gq=project(0,zoneStart(w),3.65);
-  if(gq.visible&&gq.d<78&&gq.y>top+68&&gq.y<H-84&&gq.x>safe+100&&gq.x<W-safe-100){
-   const sc=clamp(16/gq.d,.48,1.05),ok=speed()>=recSpeed(w);
-   at(gq.x,gq.y,sc,()=>{
-    box(-90,-36+3,180,72,12,'#5d351a','#3a2110',2.2);
-    box(-90,-36,180,72,12,'#c98c4b','#6b3e1f',2.6);
-    text(worlds[w],0,-18,17,'#ffe15a','#4d2710');
-    text('推荐速度 '+recSpeed(w).toFixed(1)+' m/s',0,4,13.5,ok?'#74ff6b':'#ff4a3d','#2b140d');
-    if(gq.d<42)text(realms[w][0]+' · '+guardSpeed(w).toFixed(1)+' m/s',0,23,11.5,'#fff5d6','#4d2710');
-   });
-   worldHits.push({x:gq.x,y:gq.y,hw:90*sc,hh:36*sc,fn:()=>go(0,zoneStart(w)+3.5,'')});
-  }
- }
  if(!carrying&&P.z<12){
   marker('我的田园',-8.8,1.45,1.98,green,()=>{if(S.bags.length||ripe()>=0)action();else panel('bag')});
   marker('跑步训练',treadmillPos.x,treadmillPos.z,2.3,'#215c77',()=>{if(dist(treadmillPos.x,treadmillPos.z)<2.5)panel('shop');else go(treadmillPos.x-1.45,treadmillPos.z-.7,'train')});
@@ -361,8 +311,11 @@ function groundTap(x,y){
   const bs=fieldBags();
   for(let i=0;i<bs.length;i++)if(!bs[i].taken&&near(bs[i].x,bs[i].z,.98,48)){seekBag(i);return}
  }
- if(!carrying&&near(landSign.x,landSign.z,1.45,52)){upgradeLand();return}
- if(!carrying&&near(treadmillSign.x,treadmillSign.z,1.45,52)){upgradeTrainer();return}
+ if(!carrying&&near(landSign.x,landSign.z,1.78,68)){upgradeLand();return}
+ if(!carrying&&near(treadmillSign.x,treadmillSign.z,1.78,68)){upgradeTrainer();return}
+ if(!carrying)for(let w=Math.max(1,S.world);w<=Math.min(12,S.world+2);w++){
+  for(const mnt of zoneSignMounts[w])if(near(mnt.x,mnt.z,mnt.y,68)){go(0,zoneStart(w)+3.5,'');return}
+ }
  if(!carrying&&(near(treadmillPos.x,treadmillPos.z,.6,68)||near(treadmillPos.x,treadmillPos.z,1.5,58))){if(dist(treadmillPos.x,treadmillPos.z)<2.5)panel('shop');else go(treadmillPos.x-1.45,treadmillPos.z-.7,'train');return}
  if(!carrying)for(let i=0;i<S.land;i++){
   let a=plot(i),p=S.plots[i];

@@ -14,7 +14,7 @@ function compile(v,f){
   if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));
   gl.attachShader(p,a);gl.deleteShader(a)
  }
- gl.bindAttribLocation(p,0,'a');gl.bindAttribLocation(p,1,'normal');gl.bindAttribLocation(p,2,'color');
+ gl.bindAttribLocation(p,0,'a');gl.bindAttribLocation(p,1,v.includes('vec2 uv')?'uv':'normal');gl.bindAttribLocation(p,2,'color');
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  let u={};for(let name of ['vp','m','sun','tex','eye','sky','fog','aspect','pitch','tint','bias','sz'])u[name]=gl.getUniformLocation(p,name);
  return {p,u}
@@ -25,13 +25,17 @@ const backdrop=shader(flatVS,`precision mediump float;varying vec2 uv;uniform ve
 void main(){float h=clamp((uv.y-.5)*1.12-pitch*.88,0.,1.);gl_FragColor=vec4(mix(fog,sky,smoothstep(-.12,.37,h)),1.);}`);
 const shadow=shader('attribute vec3 a;uniform mat4 vp,m;void main(){gl_Position=vp*m*vec4(a,1.);}',`precision highp float;
 void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`);
+const signShader=shader(`attribute vec3 a;attribute vec2 uv;uniform mat4 vp,m;uniform vec3 eye;varying vec2 vuv;varying vec3 dir;
+void main(){vec4 w=m*vec4(a,1.);dir=eye-w.xyz;vuv=uv;gl_Position=vp*w;}`,`precision mediump float;
+varying vec2 vuv;varying vec3 dir;uniform sampler2D tex;uniform vec3 fog;
+void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c.rgb,fog,smoothstep(44.,155.,length(dir))*.92),c.a);}`);
 const scene=shader(`attribute vec3 a,normal,color;uniform mat4 vp,m,sun;uniform vec3 eye;
  varying vec3 n,col,sc,dir,wp;void main(){vec4 w=m*vec4(a,1.);wp=w.xyz;dir=eye-w.xyz;n=normalize(mat3(m)*normal);col=color;
  sc=(sun*vec4(w.xyz+n*.028,1.)).xyz*.5+.5;gl_Position=vp*w;}`,`precision highp float;
  varying vec3 n,col,sc,dir,wp;uniform vec3 fog,tint;uniform sampler2D tex;uniform float bias;uniform vec2 sz;
  float lit(vec2 delta){vec2 v=texture2D(tex,sc.xy+delta/1024.).rg;return step(sc.z-.0011,v.x+v.y/255.);}
  void main(){
- if(bias>0.&&length(dir)<bias-.53){
+ if(bias>0.&&wp.y>1.5&&length(dir)<bias-.53){
   vec2 dp=vec2((gl_FragCoord.x-sz.x*.5)/sz.y,gl_FragCoord.y/sz.y-.43);
   if(length(dp*vec2(1.38,1.))<.193 && mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y)*2.,4.)>0.)discard;
  }
@@ -56,11 +60,26 @@ function buffer(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);/
   gl.bufferSubData(gl.ARRAY_BUFFER,start*data.BYTES_PER_ELEMENT,data.subarray(start,start+65536));
  return b}
 let quadBuffer=buffer(new Float32Array([-1,-1,1,-1,-1,1,1,1]));
+const signVerts=new Float32Array([-.5,-.5,0,0,1,.5,-.5,0,1,1,.5,.5,0,1,0,-.5,-.5,0,0,1,.5,.5,0,1,0,-.5,.5,0,0,0]);
+let signQuad=buffer(signVerts);
 function texture(filter){
  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
  for(let a of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,filter);
  for(let a of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,a,gl.CLAMP_TO_EDGE);
  return t
+}
+const signBoards=[];
+function makeSignBoard(w,h,drawFn){
+ const cv=WX?wx.createCanvas():document.createElement('canvas');
+ cv.width=w;cv.height=h;
+ const ctx2d=cv.getContext('2d');
+ const b={canvas:cv,ctx:ctx2d,tex:texture(gl.LINEAR),key:'',w,h,drawFn,update(key,...args){
+  if(b.key===key)return;
+  b.key=key;b.drawFn(b.ctx,b.w,b.h,...args);
+  gl.bindTexture(gl.TEXTURE_2D,b.tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b.canvas);
+ }};
+ signBoards.push(b);return b
 }
 let hudTex,depthTex,fb,rb;
 function targets(){
@@ -77,7 +96,8 @@ if(canvas.addEventListener){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true});
  canvas.addEventListener('webglcontextrestored',()=>{
   for(const {program,v,f} of programs)Object.assign(program,compile(v,f));
-  quadBuffer=buffer(new Float32Array([-1,-1,1,-1,-1,1,1,1]));targets();
+  quadBuffer=buffer(new Float32Array([-1,-1,1,-1,-1,1,1,1]));signQuad=buffer(signVerts);targets();
+  for(const b of signBoards){b.tex=texture(gl.LINEAR);b.key=''}
   for(const [g,fn] of meshes){Object.assign(g,uploadMesh(fn))}
   first=true;contextLost=false;last=0
  })
@@ -162,8 +182,23 @@ function ground(x,y){
  if(a.y>=-.0001)return null;
  return eye.clone().addScaledVector(a,-eye.y/a.y)
 }
-let queue=[];
+let queue=[],signQueue=[];
 function submit(g,m=I,tint=[1,1,1],cast=true,occlude=false){queue.push({g,m,tint,cast,occlude})}
+function submitSign(board,m,w,h){signQueue.push({board,m:m.clone().scale(new V(w,h,1))})}
+function drawSigns(){
+ if(!signQueue.length)return;
+ gl.useProgram(signShader.p);let u=signShader.u;
+ gl.uniformMatrix4fv(u.vp,false,vp.elements);gl.uniform3f(u.eye,eye.x,eye.y,eye.z);gl.uniform3fv(u.fog,skyTint);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.disableVertexAttribArray(2);
+ gl.bindBuffer(gl.ARRAY_BUFFER,signQuad);
+ gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
+ for(const {board,m} of signQueue){
+  gl.bindTexture(gl.TEXTURE_2D,board.tex);gl.uniform1i(u.tex,0);
+  gl.uniformMatrix4fv(u.m,false,m.elements);gl.drawArrays(gl.TRIANGLES,0,6);draws++;tris+=2
+ }
+ gl.disable(gl.BLEND)
+}
 function drawQueue(pass,projection){
  gl.useProgram(pass.p);let u=pass.u;gl.uniformMatrix4fv(u.vp,false,projection.elements);
  if(pass===scene){gl.uniformMatrix4fv(u.sun,false,lightVP.elements);gl.uniform3f(u.eye,eye.x,eye.y,eye.z);gl.uniform3fv(u.fog,skyTint);gl.bindTexture(gl.TEXTURE_2D,depthTex);gl.uniform1i(u.tex,0)}
@@ -187,9 +222,9 @@ function screen(p){
 function worldFrame(dt){
  ensureWorldMeshes();
  blendAtmosphere();
- camera(dt);queue=[];draws=2;tris=4;compose();
+ camera(dt);queue=[];signQueue=[];draws=2;tris=4;compose();
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,1024,1024);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);drawQueue(shadow,lightVP);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
- gl.clear(gl.DEPTH_BUFFER_BIT);screen(backdrop);gl.enable(gl.DEPTH_TEST);drawQueue(scene,vp)
+ gl.clear(gl.DEPTH_BUFFER_BIT);screen(backdrop);gl.enable(gl.DEPTH_TEST);drawQueue(scene,vp);drawSigns()
 }

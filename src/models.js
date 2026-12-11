@@ -124,8 +124,8 @@ function makeHome(){
     block(j*1.05,1.2,0,.22,2.4,.22,'#7a4626');
     block(j*1.05,2.46,0,.3,.14,.3,trimCol);
    }
-   soft(0,1.78,0,2.75,1.58,.24,'#6b3e1f');
-   block(0,1.78,.08,2.46,1.3,.12,'#f7dfad');
+   soft(0,1.78,0,2.75,1.58,.22,'#6b3e1f');
+   block(0,1.78,0,2.48,1.32,.25,'#f7dfad');
    block(0,2.62,0,2.92,.18,.32,trimCol);
   });
  }
@@ -181,6 +181,51 @@ function makeHome(){
   }
  });
 }
+function drawRBox(cx,x,y,w,h,r,fill,stroke,lw=4){
+ cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();
+ if(fill){cx.fillStyle=fill;cx.fill()}
+ if(stroke){cx.lineWidth=lw;cx.strokeStyle=stroke;cx.stroke()}
+}
+function drawBoardText(cx,t,x,y,sz,col,border=null,lw=7){
+ cx.font='bold '+sz+'px "PingFang SC","Microsoft YaHei",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+ if(border){cx.strokeStyle=border;cx.lineWidth=lw;cx.lineJoin='round';cx.strokeText(t,x,y)}
+ cx.fillStyle=col;cx.fillText(t,x,y);
+}
+function paintUpgradeBoard(cx,w,h,title,sub,btnText,canBuy,maxed){
+ cx.clearRect(0,0,w,h);
+ drawRBox(cx,6,6,w-12,h-12,24,'#f8e4b6','#734424',8);
+ drawBoardText(cx,title,w/2,58,40,'#4a2812');
+ drawBoardText(cx,sub,w/2,114,28,'#784826');
+ const pillCol=maxed?'#7ecb6e':canBuy?'#44cf44':'#dec898';
+ drawRBox(cx,48,148,w-96,76,22,pillCol,'#253d36',5);
+ if(!maxed&&canBuy){
+  cx.beginPath();cx.arc(106,186,20,0,TAU);cx.fillStyle='#ffdc47';cx.fill();cx.lineWidth=3.5;cx.strokeStyle='#713f23';cx.stroke();
+  drawBoardText(cx,'¥',106,187,22,'#8c4d12');
+ }
+ drawBoardText(cx,btnText,(!maxed&&canBuy)?w/2+18:w/2,187,34,maxed||canBuy?'#fffdf1':'#5a3319',maxed||canBuy?'#1f5e24':null,6);
+}
+const farmBoard=makeSignBoard(512,256,(cx,w,h,land,price,canBuy)=>{
+ paintUpgradeBoard(cx,w,h,'农田  Lv.'+(land-2)+'  ('+land+'/6)',land<6?'升级至 Lv.'+(land-1)+' (+1 块田)':'已达最高等级',land>=6?'已满级':num(price)+' 金币',canBuy,land>=6);
+});
+const treadmillBoard=makeSignBoard(512,256,(cx,w,h,lv,cost,canBuy)=>{
+ paintUpgradeBoard(cx,w,h,'跑步机  Lv.'+lv,'下级 Lv.'+(lv+1)+' · 速率 ×'+(1+lv*.75).toFixed(2),num(cost)+' 金币',canBuy,false);
+});
+const zoneBoards=Array.from({length:13},(_,idx)=>idx===0?null:makeSignBoard(512,256,(cx,w,h,ok,rec,gs)=>{
+ cx.clearRect(0,0,w,h);
+ const bg=idx===12?'#3d1d2d':idx===8?'#1b274a':idx===7?'#2e2257':idx===9?'#2b1e38':'#d99f5b';
+ const bd=idx===12?'#ff5c14':idx===8?'#42fff6':idx===7?'#b579fa':idx===9?'#ff8c19':'#6b3e1f';
+ const dark=idx===7||idx===8||idx===9||idx===12;
+ drawRBox(cx,6,6,w-12,h-12,24,bg,bd,10);
+ drawBoardText(cx,worlds[idx],w/2,58,48,'#ffe46b','#3d1d0c',9);
+ drawRBox(cx,40,104,w-80,68,20,ok?'#1f6127':'#781915','#23120a',5);
+ drawBoardText(cx,'推荐速度 '+rec+' m/s',w/2,139,34,ok?'#88ff70':'#ff6b5e','#1a0d08',6);
+ drawBoardText(cx,realms[idx][0]+' · 守卫 '+gs+' m/s',w/2,208,26,dark?'#fff2cf':'#4a2812',dark?'#201228':null,5);
+}));
+function submitDoubleSign(board,x,y,z,ry,w,h){
+ const m=mat(x,y,-z,ry);
+ submitSign(board,child(m,0,0,.155),w,h);
+ submitSign(board,child(m,0,0,-.155,PI),w,h);
+}
 function ensureWorldMeshes(){
  if(!farMesh)farMesh=batch(()=>block(0,-.45,0,220,.2,240,white));
  if(homeKey!==String(S.land))makeHome();
@@ -208,6 +253,17 @@ function compose(){
   for(let i=0;i<12;i++){let z=-1.08+(i*.18+beltPos)%2.16;submit(treadmillSlat,child(treadmill,0,.388,z))}
   let lit=Math.floor(S.train*8+(training?.99:0));
   for(let j=0;j<8;j++){let col=levelFlash>0?[1,.88,.28]:j<lit?(running&&j===lit-1?[.75+.2*sin(clock*14),1,.35]:[.59,.94,.20]):[.23,.49,.52];submit(treadmillLed,child(treadmill,-.49+.135*j,1.706,-.676,0,-.29),col)}
+  const lp=landPrice(),lOk=S.land<6&&S.cash>=lp;
+  farmBoard.update(S.land+':'+num(lp)+':'+(lOk?1:0),S.land,lp,lOk);
+  submitDoubleSign(farmBoard,landSign.x,1.78,landSign.z,.32,2.46,1.30);
+  const tc=trainerPrice(),tOk=S.cash>=tc;
+  treadmillBoard.update((S.trainer+1)+':'+num(tc)+':'+(tOk?1:0),S.trainer+1,tc,tOk);
+  submitDoubleSign(treadmillBoard,treadmillSign.x,1.78,treadmillSign.z,-.38,2.46,1.30);
+ }
+ for(let w=Math.max(1,visMin);w<=visMax;w++){
+  const ok=speed()>=recSpeed(w),zb=zoneBoards[w];
+  zb.update(ok?1:0,ok,recSpeed(w).toFixed(1),guardSpeed(w).toFixed(1));
+  for(const mnt of zoneSignMounts[w])submitDoubleSign(zb,mnt.x,mnt.y,mnt.z,mnt.ry,mnt.w,mnt.h);
  }
  let run=running?sin(runPhase):P.moving?sin(P.step):0,dy=Math.abs(run)*(running?.09:.063)+sin(clock*3)*.014;
  let body;

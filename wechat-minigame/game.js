@@ -5,7 +5,7 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
 (function() {
   const canvas = wx.createCanvas(), ui = wx.createCanvas(), c = ui.getContext("2d"), PI = Math.PI, TAU = 2 * PI, sin = Math.sin, cos = Math.cos, clamp = (x, a, b) => Math.max(a, Math.min(x, b)), mix = (a, b, t) => a + (b - a) * t, ink = "#253d36", white = "#fffdf1", gold = "#ffcf42", green = "#24624b", key = "seed.dash.v1";
   let W, H, scale, top, safe, ratio, buttons = [], joy = null, actId = null, held = !1, keys = {}, dest = null, mode = "", clock = 0, tick = 0, saveT = 0, fx = [], message = "", msgT = 0, flash = 0, ac, beat = 0, note = 0, dtAvg = 0.017, active = !0;
-  const worlds = ["风车牧场", "落日沙原", "糖霜雪岭", "翡翠雨林", "椰风海湾", "火山花圃", "棉花糖谷", "月晶洞穴", "星环基地", "南瓜夜园", "珊瑚王国", "云端花城", "龙息秘境"], palettes = [["#83d8ff", "#8ed35b", "#6aba4b", "#3d9854", "#b2e667", "#ffe09c"], ["#ffbc77", "#efba6e", "#d69859", "#619256", "#b8ca6c", "#ffe1a1"], ["#8abdea", "#e6f7ff", "#b7deef", "#439997", "#bcf6e9", "#fffce3"], ["#59cfc4", "#71c264", "#47a068", "#17766b", "#bde75d", "#eaca8e"], ["#77dfff", "#b6e078", "#86cc74", "#39987c", "#c3ee7c", "#ffe5a3"], ["#f99161", "#ba6954", "#925054", "#753b59", "#ffb655", "#f5a254"], ["#ecaeed", "#ffbbca", "#ea90b5", "#a25093", "#fff5ae", "#ffe7bb"], ["#848ae0", "#ac9bdf", "#8473bf", "#5d56a0", "#77f0e6", "#dcc7fa"], ["#40568c", "#8597c2", "#687cab", "#475581", "#a0ecfd", "#d4d8f5"], ["#685c99", "#9b86aa", "#74648f", "#584173", "#ffae48", "#e0adb3"], ["#4cafce", "#65cdbb", "#46a9ac", "#168d99", "#ffaba2", "#fce6c0"], ["#9bc9ff", "#b9e3b4", "#91cbac", "#5aa5a1", "#fff3a6", "#fff4c8"], ["#fa9471", "#d49488", "#af6882", "#804875", "#ffcc50", "#ffdb99"]], crops = ["小番茄", "蓝莓铃", "阳光葵", "星星果", "皇冠莓", "星穹莲"], rarity = ["普通", "稀有", "史诗", "传说", "神话", "至尊"], rarityMult = [1, 3, 10, 35, 120, 450], hues = ["#7bd455", "#3fa9ff", "#b86bff", "#ffb71b", "#ff4d8d", "#3cf5e0"], rarityBg = ["#3f7a38", "#1f65a8", "#6a34a6", "#b36a00", "#a81d55", "#0d8a8a"], rarityBag = ["#f0b35e", "#4ab3ff", "#c278ff", "#ffd038", "#ff4f93", "#5ef5eb"], rarityWeights = [46, 26, 15, 8, 3.8, 1.2], cfg = { speed: 7.4, guard: 5.4, hold: 0.62, grow: 6, jump: 1.25, carry: 0.92 }, SAFE_Z = 4, ZONE_LEN = 28, WORLD_HALF_W = 15.5, FENCE_X = 16.2, GATE_HALF_W = 5.8, PLAYER_SCALE = 0.65, zoneStart = (w) => SAFE_Z + w * ZONE_LEN, zoneEnd = (w) => zoneStart(w) + ZONE_LEN, zoneAt = (z) => z < SAFE_Z ? 0 : clamp(Math.floor((z - SAFE_Z) / ZONE_LEN), 0, 12), inHome = () => P.z < SAFE_Z;
+  const worlds = ["风车牧场", "落日沙原", "糖霜雪岭", "翡翠雨林", "椰风海湾", "火山花圃", "棉花糖谷", "月晶洞穴", "星环基地", "南瓜夜园", "珊瑚王国", "云端花城", "龙息秘境"], palettes = [["#83d8ff", "#8ed35b", "#6aba4b", "#3d9854", "#b2e667", "#ffe09c"], ["#ffbc77", "#efba6e", "#d69859", "#619256", "#b8ca6c", "#ffe1a1"], ["#8abdea", "#e6f7ff", "#b7deef", "#439997", "#bcf6e9", "#fffce3"], ["#59cfc4", "#71c264", "#47a068", "#17766b", "#bde75d", "#eaca8e"], ["#77dfff", "#b6e078", "#86cc74", "#39987c", "#c3ee7c", "#ffe5a3"], ["#f99161", "#ba6954", "#925054", "#753b59", "#ffb655", "#f5a254"], ["#ecaeed", "#ffbbca", "#ea90b5", "#a25093", "#fff5ae", "#ffe7bb"], ["#848ae0", "#ac9bdf", "#8473bf", "#5d56a0", "#77f0e6", "#dcc7fa"], ["#40568c", "#8597c2", "#687cab", "#475581", "#a0ecfd", "#d4d8f5"], ["#685c99", "#9b86aa", "#74648f", "#584173", "#ffae48", "#e0adb3"], ["#4cafce", "#65cdbb", "#46a9ac", "#168d99", "#ffaba2", "#fce6c0"], ["#9bc9ff", "#b9e3b4", "#91cbac", "#5aa5a1", "#fff3a6", "#fff4c8"], ["#fa9471", "#d49488", "#af6882", "#804875", "#ffcc50", "#ffdb99"]], crops = ["小番茄", "蓝莓铃", "阳光葵", "星星果", "皇冠莓", "星穹莲"], rarity = ["普通", "稀有", "史诗", "传说", "神话", "至尊"], rarityMult = [1, 3, 10, 35, 120, 450], hues = ["#7bd455", "#3fa9ff", "#b86bff", "#ffb71b", "#ff4d8d", "#3cf5e0"], rarityBg = ["#3f7a38", "#1f65a8", "#6a34a6", "#b36a00", "#a81d55", "#0d8a8a"], rarityBag = ["#f0b35e", "#4ab3ff", "#c278ff", "#ffd038", "#ff4f93", "#5ef5eb"], rarityWeights = [46, 26, 15, 8, 3.8, 1.2], cfg = { speed: 7.4, guard: 5.4, hold: 0.62, grow: 6, jump: 1.25, carry: 0.92 }, SAFE_Z = 4, ZONE_LEN = 28, WORLD_HALF_W = 15.5, FENCE_X = 16.2, GATE_HALF_W = 7.2, PLAYER_SCALE = 0.65, gateHalfW = (w) => [1, 4, 10].includes(w) ? 10.2 : 7.2, zoneStart = (w) => SAFE_Z + w * ZONE_LEN, zoneEnd = (w) => zoneStart(w) + ZONE_LEN, zoneAt = (z) => z < SAFE_Z ? 0 : clamp(Math.floor((z - SAFE_Z) / ZONE_LEN), 0, 12), inHome = () => P.z < SAFE_Z;
   let nextBagId = 1, S = { cash: 0, speed: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, fields: {}, seen: {}, cleared: {}, stars: 0, sound: !0, delivered: 0, train: 0 };
   try {
     const old = wx.getStorageSync(key);
@@ -288,8 +288,8 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
         x /= n2, z /= n2;
         const ux = x, uz = z;
         for (let w = 1; w < 13; w++) {
-          const zb = zoneStart(w);
-          if ((P.z - zb) * (dest.z - zb) < 0 && Math.abs(P.x) > GATE_HALF_W - 0.9) {
+          const zb = zoneStart(w), gw = gateHalfW(w);
+          if ((P.z - zb) * (dest.z - zb) < 0 && Math.abs(P.x) > gw - 0.9) {
             const pull = (P.x > 0 ? -1 : 1) * 1.45;
             x += pull;
             break;
@@ -315,8 +315,8 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
     const prevZ = P.z;
     if (P.z = clamp(P.z + z * k, -10.5, zoneEnd(12) - 1.5), P.x = confine(P.x + x * k, P.z), P.moving = n > 0.05, P.y < 0.9)
       for (let w = 1; w < 13; w++) {
-        const zb = zoneStart(w);
-        Math.abs(P.z - zb) < 0.52 && Math.abs(P.x) > GATE_HALF_W - 0.32 && (P.z = prevZ <= zb ? zb - 0.52 : zb + 0.52);
+        const zb = zoneStart(w), gw = gateHalfW(w);
+        Math.abs(P.z - zb) < 0.52 && Math.abs(P.x) > gw - 0.32 && (P.z = prevZ <= zb ? zb - 0.52 : zb + 0.52);
       }
     const pr = 0.32;
     for (const o of obs) {
@@ -480,20 +480,23 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
       if (gl.shaderSource(a, s), gl.compileShader(a), !gl.getShaderParameter(a, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(a));
       gl.attachShader(p, a), gl.deleteShader(a);
     }
-    if (gl.bindAttribLocation(p, 0, "a"), gl.bindAttribLocation(p, 1, "normal"), gl.bindAttribLocation(p, 2, "color"), gl.linkProgram(p), !gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    if (gl.bindAttribLocation(p, 0, "a"), gl.bindAttribLocation(p, 1, v.includes("vec2 uv") ? "uv" : "normal"), gl.bindAttribLocation(p, 2, "color"), gl.linkProgram(p), !gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
     let u = {};
     for (let name of ["vp", "m", "sun", "tex", "eye", "sky", "fog", "aspect", "pitch", "tint", "bias", "sz"]) u[name] = gl.getUniformLocation(p, name);
     return { p, u };
   }
   const flatVS = "attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}", layer = shader(flatVS, "precision mediump float;varying vec2 uv;uniform sampler2D tex;void main(){gl_FragColor=texture2D(tex,vec2(uv.x,1.-uv.y));}"), backdrop = shader(flatVS, `precision mediump float;varying vec2 uv;uniform vec3 sky,fog;uniform float pitch;
 void main(){float h=clamp((uv.y-.5)*1.12-pitch*.88,0.,1.);gl_FragColor=vec4(mix(fog,sky,smoothstep(-.12,.37,h)),1.);}`), shadow = shader("attribute vec3 a;uniform mat4 vp,m;void main(){gl_Position=vp*m*vec4(a,1.);}", `precision highp float;
-void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`), scene = shader(`attribute vec3 a,normal,color;uniform mat4 vp,m,sun;uniform vec3 eye;
+void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`), signShader = shader(`attribute vec3 a;attribute vec2 uv;uniform mat4 vp,m;uniform vec3 eye;varying vec2 vuv;varying vec3 dir;
+void main(){vec4 w=m*vec4(a,1.);dir=eye-w.xyz;vuv=uv;gl_Position=vp*w;}`, `precision mediump float;
+varying vec2 vuv;varying vec3 dir;uniform sampler2D tex;uniform vec3 fog;
+void main(){vec4 c=texture2D(tex,vuv);if(c.a<.05)discard;gl_FragColor=vec4(mix(c.rgb,fog,smoothstep(44.,155.,length(dir))*.92),c.a);}`), scene = shader(`attribute vec3 a,normal,color;uniform mat4 vp,m,sun;uniform vec3 eye;
  varying vec3 n,col,sc,dir,wp;void main(){vec4 w=m*vec4(a,1.);wp=w.xyz;dir=eye-w.xyz;n=normalize(mat3(m)*normal);col=color;
  sc=(sun*vec4(w.xyz+n*.028,1.)).xyz*.5+.5;gl_Position=vp*w;}`, `precision highp float;
  varying vec3 n,col,sc,dir,wp;uniform vec3 fog,tint;uniform sampler2D tex;uniform float bias;uniform vec2 sz;
  float lit(vec2 delta){vec2 v=texture2D(tex,sc.xy+delta/1024.).rg;return step(sc.z-.0011,v.x+v.y/255.);}
  void main(){
- if(bias>0.&&length(dir)<bias-.53){
+ if(bias>0.&&wp.y>1.5&&length(dir)<bias-.53){
   vec2 dp=vec2((gl_FragCoord.x-sz.x*.5)/sz.y,gl_FragCoord.y/sz.y-.43);
   if(length(dp*vec2(1.38,1.))<.193 && mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y)*2.,4.)>0.)discard;
  }
@@ -520,12 +523,23 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     return b;
   }
   let quadBuffer = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
+  const signVerts = new Float32Array([-0.5, -0.5, 0, 0, 1, 0.5, -0.5, 0, 1, 1, 0.5, 0.5, 0, 1, 0, -0.5, -0.5, 0, 0, 1, 0.5, 0.5, 0, 1, 0, -0.5, 0.5, 0, 0, 0]);
+  let signQuad = buffer(signVerts);
   function texture(filter) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     for (let a of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, a, filter);
     for (let a of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, a, gl.CLAMP_TO_EDGE);
     return t;
+  }
+  const signBoards = [];
+  function makeSignBoard(w, h, drawFn) {
+    const cv = wx.createCanvas();
+    cv.width = w, cv.height = h;
+    const ctx2d = cv.getContext("2d"), b = { canvas: cv, ctx: ctx2d, tex: texture(gl.LINEAR), key: "", w, h, drawFn, update(key2, ...args) {
+      b.key !== key2 && (b.key = key2, b.drawFn(b.ctx, b.w, b.h, ...args), gl.bindTexture(gl.TEXTURE_2D, b.tex), gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b.canvas));
+    } };
+    return signBoards.push(b), b;
   }
   let hudTex, depthTex, fb, rb;
   function targets() {
@@ -535,7 +549,9 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     e.preventDefault(), contextLost = !0;
   }), canvas.addEventListener("webglcontextrestored", () => {
     for (const { program, v, f } of programs) Object.assign(program, compile(v, f));
-    quadBuffer = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), targets();
+    quadBuffer = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), signQuad = buffer(signVerts), targets();
+    for (const b of signBoards)
+      b.tex = texture(gl.LINEAR), b.key = "";
     for (const [g, fn] of meshes)
       Object.assign(g, uploadMesh(fn));
     first = !0, contextLost = !1, last = 0;
@@ -648,9 +664,21 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     const a = new V(2 * x / W - 1, 1 - 2 * y / H, 0.8).applyMatrix4(inv).sub(eye);
     return a.y >= -1e-4 ? null : eye.clone().addScaledVector(a, -eye.y / a.y);
   }
-  let queue = [];
+  let queue = [], signQueue = [];
   function submit(g, m = I, tint = [1, 1, 1], cast = !0, occlude = !1) {
     queue.push({ g, m, tint, cast, occlude });
+  }
+  function submitSign(board, m, w, h) {
+    signQueue.push({ board, m: m.clone().scale(new V(w, h, 1)) });
+  }
+  function drawSigns() {
+    if (!signQueue.length) return;
+    gl.useProgram(signShader.p);
+    let u = signShader.u;
+    gl.uniformMatrix4fv(u.vp, !1, vp.elements), gl.uniform3f(u.eye, eye.x, eye.y, eye.z), gl.uniform3fv(u.fog, skyTint), gl.enable(gl.BLEND), gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA), gl.enableVertexAttribArray(0), gl.enableVertexAttribArray(1), gl.disableVertexAttribArray(2), gl.bindBuffer(gl.ARRAY_BUFFER, signQuad), gl.vertexAttribPointer(0, 3, gl.FLOAT, !1, 20, 0), gl.vertexAttribPointer(1, 2, gl.FLOAT, !1, 20, 12);
+    for (const { board, m } of signQueue)
+      gl.bindTexture(gl.TEXTURE_2D, board.tex), gl.uniform1i(u.tex, 0), gl.uniformMatrix4fv(u.m, !1, m.elements), gl.drawArrays(gl.TRIANGLES, 0, 6), draws++, tris += 2;
+    gl.disable(gl.BLEND);
   }
   function drawQueue(pass, projection) {
     gl.useProgram(pass.p);
@@ -664,7 +692,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     gl.useProgram(p.p), gl.disable(gl.DEPTH_TEST), gl.disableVertexAttribArray(1), gl.disableVertexAttribArray(2), gl.enableVertexAttribArray(0), gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer), gl.vertexAttribPointer(0, 2, gl.FLOAT, !1, 0, 0), p === layer ? (gl.enable(gl.BLEND), gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA), gl.bindTexture(gl.TEXTURE_2D, hudTex), gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ui), gl.uniform1i(p.u.tex, 0)) : (gl.uniform3fv(p.u.sky, skyCol), gl.uniform3fv(p.u.fog, skyTint), gl.uniform1f(p.u.pitch, pitch)), gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4), gl.disable(gl.BLEND);
   }
   function worldFrame(dt) {
-    ensureWorldMeshes(), blendAtmosphere(), camera(dt), queue = [], draws = 2, tris = 4, compose(), gl.bindFramebuffer(gl.FRAMEBUFFER, fb), gl.viewport(0, 0, 1024, 1024), gl.clearColor(1, 1, 1, 1), gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT), gl.enable(gl.DEPTH_TEST), drawQueue(shadow, lightVP), gl.bindFramebuffer(gl.FRAMEBUFFER, null), gl.viewport(0, 0, canvas.width, canvas.height), gl.clear(gl.DEPTH_BUFFER_BIT), screen(backdrop), gl.enable(gl.DEPTH_TEST), drawQueue(scene, vp);
+    ensureWorldMeshes(), blendAtmosphere(), camera(dt), queue = [], signQueue = [], draws = 2, tris = 4, compose(), gl.bindFramebuffer(gl.FRAMEBUFFER, fb), gl.viewport(0, 0, 1024, 1024), gl.clearColor(1, 1, 1, 1), gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT), gl.enable(gl.DEPTH_TEST), drawQueue(shadow, lightVP), gl.bindFramebuffer(gl.FRAMEBUFFER, null), gl.viewport(0, 0, canvas.width, canvas.height), gl.clear(gl.DEPTH_BUFFER_BIT), screen(backdrop), gl.enable(gl.DEPTH_TEST), drawQueue(scene, vp), drawSigns();
   }
   const realms = [
     ["牧羊犬", "风车与苹果林", "#d4f1ff", "#7ccaed", "#8ed35b", "#eaba76", "#8fc857", 0, 0, 0],
@@ -770,8 +798,94 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       block(0, 0.36, 0, 0.11, 0.15, len, col), block(0, 0.78, 0, 0.11, 0.15, len, col);
     });
   }
+  const zoneSignMounts = Array.from({ length: 13 }, () => []);
+  function addStandingBoard(w, x, z0, ry, bw, bh, postCol, frameCol, trimCol, style) {
+    group(mat(x, 0, -z0, ry), () => {
+      for (let j of [-1, 1])
+        block(j * bw * 0.41, 1.35, 0, 0.22, 2.7, 0.22, postCol), block(j * bw * 0.41, 2.75, 0, 0.3, 0.14, 0.3, trimCol);
+      soft(0, 1.95, 0, bw, bh, 0.22, frameCol), block(0, 1.95, 0, bw - 0.22, bh - 0.22, 0.25, "#f3dfb4"), block(0, 1.95 + bh * 0.5 + 0.07, 0, bw + 0.14, 0.16, 0.3, trimCol);
+    }), zoneSignMounts[w].push({ x, y: 1.95, z: z0, ry, w: bw - 0.26, h: bh - 0.26, style });
+  }
+  function buildZoneEntrance(w, z0) {
+    const gw = gateHalfW(w), sides = [-1, 1], sand = "#e9913e", purple = "#824eae", moss = "#588349", lineSpan = Math.floor(gw);
+    for (let i = -lineSpan; i < lineSpan; i++)
+      block(i + 0.5, 0.028, -z0, 1, 0.034, 0.32, "#13e4f2"), block(i + 0.5, 0.046, -z0, 0.7, 0.014, 0.09, "#c5ffff");
+    const fenceStyle = [
+      ["#8c512f", "#a8663a", "#fff0c4"],
+      ["#b56939", "#d68a4d", "#ffe09c"],
+      ["#6ea7c9", "#9fdbf5", white],
+      ["#4e6d44", "#7a5838", lime],
+      ["#9b633c", "#c98c58", peach],
+      ["#332136", "#572a3e", lava],
+      ["#f576a8", "#ffb6d2", white],
+      ["#4c3880", "#7459b8", aqua],
+      ["#2b3a5e", "#486094", aqua],
+      ["#342640", "#4c395e", "#ff9a2e"],
+      ["#1f7d8f", "#44b3c2", peach],
+      ["#d8d1c2", "#f7f1e3", gold],
+      ["#2b1b34", "#52253c", lava]
+    ][w];
+    for (let j of sides) {
+      for (let k = 0; k <= 4; k++) {
+        const px = j * (gw + k * (FENCE_X - gw) / 4);
+        fencePost(px, -z0, fenceStyle[0], fenceStyle[2]);
+      }
+      fenceRail(j * gw, -z0, j * FENCE_X, -z0, fenceStyle[1]);
+    }
+    if ([1, 4, 10].includes(w)) {
+      const frame2 = w === 1 ? "#8c4f28" : w === 4 ? "#7d4b2d" : "#1a6e82", trim = w === 1 ? gold : w === 4 ? scarlet : peach;
+      for (let j of sides)
+        addStandingBoard(w, j * 12.2, z0, -j * 0.22, 3.4, 1.76, fenceStyle[0], frame2, trim, w), w === 1 ? place(j * 14.8, z0, 0.75, cactus, 0, 0) : w === 4 ? (cyl(j * 14.6, 0.9, -z0, 0.32, 1.8, 0.82, j > 0 ? scarlet : white), ball(j * 14.6, 1.9, -z0, 0.36, 0.36, 0.36, sunny)) : place(j * 14.6, z0, 0.85, () => coral(j > 0 ? peach : berry), 0, 0);
+    } else if (w === 2) {
+      for (let j of sides)
+        crystal(j * 7.9, 0, -z0, 1.55, ice, -j * 0.15), crystal(j * 8.7, 0, -z0, 0.95, snow, j * 0.2), place(j * 13.6, z0, 0.65, pine, 0, 0);
+      addStandingBoard(w, -10.5, z0, 0.24, 3.4, 1.76, "#4d7fa3", "#36648a", ice, w);
+    } else if (w === 3) {
+      for (let j of sides)
+        block(j * 7.9, 1.7, -z0, 1.2, 3.4, 1.2, moss), block(j * 7.9, 3.55, -z0, 1.5, 0.38, 1.5, lime), block(j * 7.9, 2.3, -z0 + 0.62, 0.75, 0.45, 0.15, gold), place(j * 13.6, z0, 0.85, () => mushroom(scarlet), 0, 0);
+      addStandingBoard(w, 10.5, z0, -0.24, 3.4, 1.76, "#52634f", "#3b4d38", gold, w);
+    } else if (w === 5) {
+      for (let j of sides)
+        cyl(j * 7.9, 1.8, -z0, 0.68, 3.6, 0.42, "#2d1c30", 0, 0, 0, 7), spike(j * 7.9, 3.55, -z0, 0.52, 1.4, lava), rock(j * 8.7, 0.45, -z0, 0.7, 0.65, 0.7, lava);
+      addStandingBoard(w, -10.5, z0, 0.24, 3.4, 1.76, "#2b1c2e", "#462238", lava, w);
+    } else if (w === 6) {
+      for (let j of sides) {
+        for (let k = 0; k < 5; k++) cyl(j * 7.9, 0.38 + k * 0.76, -z0, 0.36, 0.76, 1, k % 2 ? white : scarlet);
+        ball(j * 7.9, 4.15, -z0, 0.48, 0.48, 0.48, peach), place(j * 13.8, z0, 0.75, () => {
+          cyl(0, 1.1, 0, 0.11, 2.2, 1, white), ball(0, 2.35, 0, 0.75, 0.75, 0.22, j > 0 ? peach : "#38dacf");
+        }, 0, 0);
+      }
+      addStandingBoard(w, 10.5, z0, -0.24, 3.4, 1.76, white, "#d95589", "#ffea8f", w);
+    } else if (w === 7) {
+      arch(0, z0, 0.4, 8.2, purple, 0.065);
+      for (let a = 0; a <= 6; a++) {
+        const ang = a * PI / 6;
+        crystal(8.2 * cos(ang), 0.4 + 8.2 * sin(ang), -z0, 0.55, a % 2 ? aqua : "#c38cff", ang - PI / 2);
+      }
+      addStandingBoard(w, -10.5, z0, 0.24, 3.4, 1.76, "#473578", "#5f47a3", aqua, w);
+    } else if (w === 8) {
+      for (let j of sides)
+        block(j * 7.9, 2.1, -z0, 0.65, 4.2, 0.65, "#35446e", 0, 0, -j * 0.12), block(j * 7.9, 2.3, -z0 + 0.35, 0.22, 3.4, 0.12, aqua, 0, 0, -j * 0.12), ring(j * 7.6, 4.2, -z0, 0.55, 0.09, aqua);
+      addStandingBoard(w, 10.5, z0, -0.24, 3.4, 1.76, "#35446e", "#25325e", aqua, w);
+    } else if (w === 9) {
+      for (let j of sides)
+        block(j * 7.9, 1.8, -z0, 0.75, 3.6, 0.75, "#3f2b4d", 0, 0, j * 0.09), pumpkin(j * 7.9, 3.7, -z0, 1.05);
+      addStandingBoard(w, -10.5, z0, 0.24, 3.4, 1.76, "#32213d", "#4c335e", "#ff8c19", w);
+    } else if (w === 11) {
+      for (let j of sides) {
+        cyl(j * 7.9, 2.1, -z0, 0.5, 4.2, 0.9, white, 0, 0, 0, 10);
+        for (let y of [0.25, 4.15]) cyl(j * 7.9, y, -z0, 0.68, 0.28, 1, gold);
+        ball(j * 7.9, 4.6, -z0, 0.75, 0.45, 0.65, snow);
+      }
+      addStandingBoard(w, 10.5, z0, -0.24, 3.4, 1.76, white, "#c99c4a", gold, w);
+    } else {
+      for (let j of sides)
+        block(j * 7.9, 2.4, -z0, 1.15, 4.8, 1.15, "#2b1b34"), spike(j * 7.9, 4.9, -z0, 0.48, 1.5, lava, -j * 0.2), block(j * 7.9, 2.5, -z0 + 0.62, 0.24, 3.8, 0.14, lava);
+      block(0, 4.15, -z0, 16.4, 0.34, 0.42, "#201428"), soft(0, 4.15, -z0, 6.6, 1.76, 0.26, "#38203c"), block(0, 4.15, -z0, 6.32, 1.48, 0.28, "#4f273b"), zoneSignMounts[w].push({ x: 0, y: 4.15, z: z0, ry: 0, w: 6.2, h: 1.42, style: w });
+    }
+  }
   function buildZone(w) {
-    return zoneBlockers[w] = [], batch(() => {
+    return zoneBlockers[w] = [], zoneSignMounts[w] = [], batch(() => {
       let seed = 999 + w;
       const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296, z0 = zoneStart(w), z1 = zoneEnd(w), midZ = (z0 + z1) * 0.5, [, , , , groundCol, border, road] = realm(w), gAlt = rgb(groundCol).map((v) => v * 0.955);
       block(0, -0.12, -midZ, 32.8, 0.24, ZONE_LEN, groundCol);
@@ -779,23 +893,41 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       block(0, 8e-3, -midZ, 7.2, 0.016, ZONE_LEN, road);
       for (let j of [-1, 1])
         block(j * 3.68, 0.012, -midZ, 0.16, 0.018, ZONE_LEN, w === 8 ? aqua : w === 11 ? gold : border), block(j * 16.45, -0.55, -midZ, 0.4, 1.1, ZONE_LEN, border);
-      const step = 2.8;
+      const fPost = [
+        "#8c512f",
+        "#b56939",
+        "#6ea7c9",
+        "#4e6d44",
+        "#9b633c",
+        "#332136",
+        "#f576a8",
+        "#4c3880",
+        "#2b3a5e",
+        "#342640",
+        "#1f7d8f",
+        "#d8d1c2",
+        "#2b1b34"
+      ][w], fRail = [
+        "#a8663a",
+        "#d68a4d",
+        "#9fdbf5",
+        "#7a5838",
+        "#c98c58",
+        "#572a3e",
+        "#ffb6d2",
+        "#7459b8",
+        "#486094",
+        "#4c395e",
+        "#44b3c2",
+        "#f7f1e3",
+        "#52253c"
+      ][w], fCap = w === 2 ? ice : w === 8 || w === 7 ? aqua : w === 5 || w === 12 ? lava : w === 11 ? gold : "#fff0c4", step = 2.8;
       for (let j of [-1, 1]) {
         const fx2 = j * FENCE_X;
         for (let z = z0; z < z1 - 0.1; z += step)
-          fencePost(fx2, -z, "#8c512f", w === 2 ? ice : "#fff0c4"), fenceRail(fx2, -z, fx2, -Math.min(z1, z + step), "#a8663a");
+          fencePost(fx2, -z, fPost, fCap), fenceRail(fx2, -z, fx2, -Math.min(z1, z + step), fRail);
       }
-      if (w >= 1) {
-        for (let i = -5; i < 6; i++) block(i + 0.5, 0.028, -z0, 1, 0.034, 0.32, "#13e4f2"), block(i + 0.5, 0.046, -z0, 0.7, 0.014, 0.09, "#c5ffff");
-        for (let j of [-1, 1]) {
-          for (let k = 0; k <= 6; k++) {
-            const px = j * (GATE_HALF_W + k * (FENCE_X - GATE_HALF_W) / 6);
-            fencePost(px, -z0, "#7c4627", "#fff0c4");
-          }
-          fenceRail(j * GATE_HALF_W, -z0, j * FENCE_X, -z0, "#9e5d34"), block(j * 5.95, 2.3, -z0, 0.56, 4.6, 0.56, "#7c4627"), block(j * 5.95, 4.72, -z0, 0.76, 0.28, 0.76, w === 8 ? aqua : w === 5 || w === 12 ? lava : gold);
-        }
-        block(0, 3.65, -z0, 7.5, 1.6, 0.24, "#6b3e1f"), block(0, 3.65, -z0, 7.1, 1.28, 0.28, "#c98c4b"), block(0, 4.52, -z0, 12.4, 0.22, 0.36, "#8d522c");
-      }
+      w >= 1 && buildZoneEntrance(w, z0);
       const pz0 = z0 + 13, pz1 = z0 + 22.2, pmid = (pz0 + pz1) * 0.5;
       block(0, 0.035, -pmid, 13.6, 0.07, 9.2, "#6f3e22"), block(0, 0.072, -pmid, 12.6, 0.03, 8.2, "#854b29");
       for (let j of [-1, 1]) {
@@ -974,57 +1106,57 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         }) : w === 11 && at2(x, z, k, () => pillar(cream, gold));
       }
   }
-  const guardMeshes = new Array(13), guardScale = (w) => 1.38 + w * 0.04;
+  const guardMeshes = new Array(13), guardScale = (w) => 1.24 + w * 0.035;
   function bakeWeapon(w) {
     const steel = "#d8e4f0", darkSteel = "#3c4658";
     return batch(() => {
       if (w === 0) {
-        cyl(0, 1.65, 0, 0.085, 3.5, 1, bark), block(0, 3.2, 0.02, 1.18, 0.18, 0.16, gold);
+        cyl(0, 0.5, 0, 0.06, 1.9, 1, bark), block(0, 1.42, 0.01, 0.88, 0.13, 0.12, gold);
         for (let j = -1; j <= 1; j++)
-          cyl(j * 0.48, 3.85, 0.02, 0.07, 1.25, 0.85, steel), spike(j * 0.48, 4.45, 0.02, 0.1, 0.52, gold);
+          cyl(j * 0.34, 1.76, 0.01, 0.052, 0.62, 0.85, steel), spike(j * 0.34, 2.05, 0.01, 0.078, 0.32, gold);
       } else if (w === 1) {
-        cyl(0, 1.8, 0, 0.085, 3.8, 1, "#7d4324"), block(0, 3.4, 0.08, 0.18, 1.5, 0.45, gold);
-        for (let j = 0; j < 5; j++) block(0, 3.2 + j * 0.25, 0.42 + sin(j * 0.55) * 0.45, 0.12, 0.38, 0.56, gold, 0.35 * j);
-        spike(0, 4.25, 0, 0.18, 0.75, gold), ball(0, 3.45, 0.16, 0.24, 0.24, 0.18, scarlet);
+        cyl(0, 0.55, 0, 0.062, 2, 1, "#7d4324"), block(0, 1.52, 0.06, 0.13, 0.95, 0.32, gold);
+        for (let j = 0; j < 5; j++) block(0, 1.38 + j * 0.16, 0.28 + sin(j * 0.55) * 0.3, 0.09, 0.26, 0.38, gold, 0.35 * j);
+        spike(0, 2.05, 0, 0.14, 0.48, gold), ball(0, 1.54, 0.12, 0.18, 0.18, 0.14, scarlet);
       } else if (w === 2) {
-        cyl(0, 1.6, 0, 0.095, 3.4, 1, "#4d6b8a"), cyl(0, 3.45, 0, 0.62, 1.3, 1.25, "#75bfff", 0, 0, 0, 8), ball(0, 4.15, 0, 0.64, 0.35, 0.64, snow);
+        cyl(0, 0.5, 0, 0.07, 1.8, 1, "#4d6b8a"), cyl(0, 1.55, 0, 0.44, 0.85, 1.22, "#75bfff", 0, 0, 0, 8), ball(0, 2, 0, 0.46, 0.24, 0.46, snow);
         for (let k = 0; k < 6; k++) {
           let a = k * TAU / 6;
-          spike(cos(a) * 0.58, 3.45, sin(a) * 0.58, 0.16, 0.68, ice, PI / 2);
+          spike(cos(a) * 0.42, 1.55, sin(a) * 0.42, 0.12, 0.45, ice, PI / 2);
         }
       } else if (w === 3) {
-        cyl(0, 1.9, 0, 0.08, 4, 1, cocoa), cyl(0, 3.2, 0, 0.22, 0.26, 1.1, gold), block(0, 3.85, 0, 0.78, 0.95, 0.14, "#2ae07a"), spike(0, 4.35, 0, 0.24, 1.1, aqua);
-        for (let j of [-1, 1]) spike(j * 0.34, 3.6, 0, 0.13, 0.55, gold, -j * 0.65);
+        cyl(0, 0.55, 0, 0.06, 2.05, 1, cocoa), cyl(0, 1.42, 0, 0.16, 0.18, 1.1, gold), block(0, 1.75, 0, 0.56, 0.62, 0.11, "#2ae07a"), spike(0, 2.05, 0, 0.18, 0.62, aqua);
+        for (let j of [-1, 1]) spike(j * 0.25, 1.62, 0, 0.095, 0.38, gold, -j * 0.65);
       } else if (w === 4) {
-        cyl(0, 1.7, 0, 0.1, 3.6, 1, darkSteel), ring(0, 3.55, 0, 0.28, 0.08, gold), block(0, 3.15, 0, 1.5, 0.24, 0.22, darkSteel);
+        cyl(0, 0.52, 0, 0.072, 1.9, 1, darkSteel), ring(0, 1.52, 0, 0.2, 0.06, gold), block(0, 1.28, 0, 1.08, 0.18, 0.16, darkSteel);
         for (let j of [-1, 1])
-          block(j * 0.56, 2.55, 0, 0.32, 1.1, 0.22, steel, 0, 0, -j * 0.42), spike(j * 0.88, 2.9, 0, 0.24, 0.62, scarlet, -j * 0.45);
+          block(j * 0.42, 0.92, 0, 0.23, 0.74, 0.16, steel, 0, 0, -j * 0.42), spike(j * 0.65, 1.15, 0, 0.18, 0.44, scarlet, -j * 0.45);
       } else if (w === 5)
-        cyl(0, 0.55, 0, 0.1, 1.2, 1, night), block(0, 1.15, 0, 1.35, 0.26, 0.34, gold), block(0, 2.75, 0, 0.64, 3.1, 0.2, night), block(0, 2.85, 0, 0.44, 2.8, 0.25, lava), spike(0, 4.3, 0, 0.34, 0.9, sunny);
+        cyl(0, 0.15, 0, 0.072, 0.8, 1, night), block(0, 0.58, 0, 0.95, 0.2, 0.26, gold), block(0, 1.45, 0, 0.45, 1.65, 0.15, night), block(0, 1.5, 0, 0.31, 1.48, 0.19, lava), spike(0, 2.25, 0, 0.24, 0.55, sunny);
       else if (w === 6) {
-        cyl(0, 1.65, 0, 0.09, 3.5, 1, white), cyl(0, 3.45, 0, 0.68, 1.6, 1, peach, 0, 0, PI / 2, 12);
-        for (let j of [-1, 1]) cyl(j * 0.78, 3.45, 0, 0.72, 0.22, 1, gold, 0, 0, PI / 2, 12);
-        ring(0, 3.45, 0, 0.71, 0.12, cream);
+        cyl(0, 0.52, 0, 0.068, 1.85, 1, white), cyl(0, 1.62, 0, 0.46, 1.12, 1, peach, 0, 0, PI / 2, 12);
+        for (let j of [-1, 1]) cyl(j * 0.55, 1.62, 0, 0.49, 0.16, 1, gold, 0, 0, PI / 2, 12);
+        ring(0, 1.62, 0, 0.48, 0.09, cream);
       } else if (w === 7)
-        cyl(0, 1.9, 0, 0.085, 3.9, 1, night), group(mat(0, 3.65, 0, 0, 0, -0.3), () => {
-          block(0.65, 0, 0, 1.4, 0.28, 0.14, "#875eff"), block(1.35, -0.28, 0, 0.95, 0.24, 0.12, aqua, 0, 0, -0.55), spike(1.85, -0.55, 0, 0.18, 0.68, ice, PI - 0.45);
+        cyl(0, 0.62, 0, 0.062, 2.15, 1, night), group(mat(0, 1.65, 0, 0, 0, -0.28), () => {
+          block(0.46, 0, 0, 0.98, 0.2, 0.1, "#875eff"), block(0.95, -0.19, 0, 0.66, 0.18, 0.09, aqua, 0, 0, -0.55), spike(1.3, -0.38, 0, 0.13, 0.46, ice, PI - 0.45);
         });
       else if (w === 8)
-        cyl(0, 1.8, 0, 0.09, 3.8, 1, "#475b88"), ring(0, 3.1, 0, 0.34, 0.09, aqua), block(0, 3.95, 0, 0.52, 1.75, 0.16, aqua), block(0, 4.05, 0, 0.22, 1.5, 0.22, scarlet), spike(0, 4.85, 0, 0.22, 0.72, white);
+        cyl(0, 0.52, 0, 0.068, 1.9, 1, "#475b88"), ring(0, 1.38, 0, 0.24, 0.065, aqua), block(0, 1.86, 0, 0.38, 1.08, 0.12, aqua), block(0, 1.9, 0, 0.16, 0.92, 0.16, scarlet), spike(0, 2.38, 0, 0.16, 0.44, white);
       else if (w === 9)
-        cyl(0, 1.9, 0, 0.085, 3.9, 1, "#3a2442"), block(0.6, 3.7, 0, 1.35, 0.26, 0.14, "#b78eff", 0, 0, -0.22), spike(1.35, 3.45, 0, 0.22, 0.8, cream, PI - 0.4), ball(1.25, 2.95, 0, 0.22, 0.28, 0.22, "#ff8c19");
+        cyl(0, 0.62, 0, 0.062, 2.15, 1, "#3a2442"), block(0.42, 1.68, 0, 0.94, 0.2, 0.1, "#b78eff", 0, 0, -0.22), spike(0.95, 1.5, 0, 0.16, 0.54, cream, PI - 0.4), ball(0.88, 1.18, 0, 0.16, 0.2, 0.16, "#ff8c19");
       else if (w === 10) {
-        cyl(0, 1.8, 0, 0.085, 3.8, 1, gold), block(0, 3.45, 0, 1.28, 0.22, 0.2, gold);
+        cyl(0, 0.52, 0, 0.064, 1.9, 1, gold), block(0, 1.46, 0, 0.92, 0.16, 0.15, gold);
         for (let j = -1; j <= 1; j++)
-          cyl(j * 0.54, 4.05, 0, 0.09, 1.2, 0.85, aqua), spike(j * 0.54, 4.65, 0, 0.15, j === 0 ? 0.85 : 0.62, gold);
+          cyl(j * 0.38, 1.82, 0, 0.066, 0.74, 0.85, aqua), spike(j * 0.38, 2.18, 0, 0.11, j === 0 ? 0.56 : 0.4, gold);
       } else if (w === 11) {
-        cyl(0, 0.65, 0, 0.1, 1.3, 1, gold), cyl(0, 1.35, 0, 0.44, 0.65, 0.22, white), spike(0, 1.7, 0, 0.4, 3.1, gold);
-        for (let k = 0; k < 4; k++) ring(0, 1.8 + k * 0.55, 0, 0.36 - k * 0.07, 0.06, aqua);
+        cyl(0, 0.12, 0, 0.075, 0.9, 1, gold), cyl(0, 0.64, 0, 0.32, 0.44, 0.22, white), spike(0, 0.88, 0, 0.29, 1.72, gold);
+        for (let k = 0; k < 4; k++) ring(0, 0.95 + k * 0.32, 0, 0.26 - k * 0.05, 0.045, aqua);
       } else {
-        cyl(0, 1.9, 0, 0.11, 4, 1, night), block(0, 3.55, 0, 1.95, 1.25, 0.22, night);
+        cyl(0, 0.62, 0, 0.078, 2.1, 1, night), block(0, 1.58, 0, 1.35, 0.86, 0.16, night);
         for (let j of [-1, 1])
-          block(j * 0.88, 3.55, 0, 0.42, 1.45, 0.26, lava, 0, 0, j * 0.18), spike(j * 1.05, 4.25, 0, 0.22, 0.55, gold, -j * 0.4);
-        spike(0, 4.15, 0, 0.26, 0.85, gold);
+          block(j * 0.62, 1.58, 0, 0.3, 1, 0.19, lava, 0, 0, j * 0.18), spike(j * 0.74, 2.06, 0, 0.16, 0.38, gold, -j * 0.4);
+        spike(0, 1.98, 0, 0.19, 0.56, gold);
       }
     });
   }
@@ -1135,7 +1267,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       let j = n * 2 - 1;
       submit(gm.limbs[n], child(m, j * gm.x, gm.y, wing ? -0.21 : 0.16, 0, wing ? 0 : j * sin(cycle) * 0.55, j * (wing ? 0.47 * sin(cycle) - 0.06 : 0.18 * sin(cycle))));
     }
-    const wx2 = gm.x + 0.32, wy = gm.y + 0.18, wz = 0.36, wRx = alerted ? -0.95 : chasing ? -0.35 + sin(cycle) * 0.95 : 0.15 + sin(clock * 2.2 + w) * 0.12, wRz = chasing ? -0.25 + cos(cycle) * 0.35 : -0.22;
+    const wx2 = gm.x + 0.16, wy = gm.y + 0.06, wz = 0.26, wRx = alerted ? -0.72 : chasing ? -0.25 + sin(cycle) * 0.78 : 0.12 + sin(clock * 2.2 + w) * 0.1, wRz = chasing ? -0.18 + cos(cycle) * 0.28 : -0.16;
     submit(gm.weapon, child(m, wx2, wy, wz, 0, wRx, wRz)), active2 && submit(halo, mat(g.x, 0.07, -g.z, 0, 0, 0, sc * (1.65 + 0.28 * sin(clock * 12))), [1, 0.18, 0.12], !1);
   }
   const cocoa = "#54352f", black = "#282435", cream = "#fff2cf", fur = "#bd7950", scarlet = "#f04a36", teal = "#157e93", lime = "#9adc35", bark = "#945236";
@@ -1232,7 +1364,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       group(mat(x, 0, -z, ry), () => {
         for (let j of [-1, 1])
           block(j * 1.05, 1.2, 0, 0.22, 2.4, 0.22, "#7a4626"), block(j * 1.05, 2.46, 0, 0.3, 0.14, 0.3, trimCol);
-        soft(0, 1.78, 0, 2.75, 1.58, 0.24, "#6b3e1f"), block(0, 1.78, 0.08, 2.46, 1.3, 0.12, "#f7dfad"), block(0, 2.62, 0, 2.92, 0.18, 0.32, trimCol);
+        soft(0, 1.78, 0, 2.75, 1.58, 0.22, "#6b3e1f"), block(0, 1.78, 0, 2.48, 1.32, 0.25, "#f7dfad"), block(0, 2.62, 0, 2.92, 0.18, 0.32, trimCol);
       });
     }
     homeMesh = batch(() => {
@@ -1270,6 +1402,30 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       }
     });
   }
+  function drawRBox(cx, x, y, w, h, r, fill, stroke, lw = 4) {
+    cx.beginPath(), cx.moveTo(x + r, y), cx.arcTo(x + w, y, x + w, y + h, r), cx.arcTo(x + w, y + h, x, y + h, r), cx.arcTo(x, y + h, x, y, r), cx.arcTo(x, y, x + w, y, r), cx.closePath(), fill && (cx.fillStyle = fill, cx.fill()), stroke && (cx.lineWidth = lw, cx.strokeStyle = stroke, cx.stroke());
+  }
+  function drawBoardText(cx, t, x, y, sz, col, border = null, lw = 7) {
+    cx.font = "bold " + sz + 'px "PingFang SC","Microsoft YaHei",sans-serif', cx.textAlign = "center", cx.textBaseline = "middle", border && (cx.strokeStyle = border, cx.lineWidth = lw, cx.lineJoin = "round", cx.strokeText(t, x, y)), cx.fillStyle = col, cx.fillText(t, x, y);
+  }
+  function paintUpgradeBoard(cx, w, h, title, sub, btnText, canBuy, maxed) {
+    cx.clearRect(0, 0, w, h), drawRBox(cx, 6, 6, w - 12, h - 12, 24, "#f8e4b6", "#734424", 8), drawBoardText(cx, title, w / 2, 58, 40, "#4a2812"), drawBoardText(cx, sub, w / 2, 114, 28, "#784826");
+    const pillCol = maxed ? "#7ecb6e" : canBuy ? "#44cf44" : "#dec898";
+    drawRBox(cx, 48, 148, w - 96, 76, 22, pillCol, "#253d36", 5), !maxed && canBuy && (cx.beginPath(), cx.arc(106, 186, 20, 0, TAU), cx.fillStyle = "#ffdc47", cx.fill(), cx.lineWidth = 3.5, cx.strokeStyle = "#713f23", cx.stroke(), drawBoardText(cx, "¥", 106, 187, 22, "#8c4d12")), drawBoardText(cx, btnText, !maxed && canBuy ? w / 2 + 18 : w / 2, 187, 34, maxed || canBuy ? "#fffdf1" : "#5a3319", maxed || canBuy ? "#1f5e24" : null, 6);
+  }
+  const farmBoard = makeSignBoard(512, 256, (cx, w, h, land, price, canBuy) => {
+    paintUpgradeBoard(cx, w, h, "农田  Lv." + (land - 2) + "  (" + land + "/6)", land < 6 ? "升级至 Lv." + (land - 1) + " (+1 块田)" : "已达最高等级", land >= 6 ? "已满级" : num(price) + " 金币", canBuy, land >= 6);
+  }), treadmillBoard = makeSignBoard(512, 256, (cx, w, h, lv, cost, canBuy) => {
+    paintUpgradeBoard(cx, w, h, "跑步机  Lv." + lv, "下级 Lv." + (lv + 1) + " · 速率 ×" + (1 + lv * 0.75).toFixed(2), num(cost) + " 金币", canBuy, !1);
+  }), zoneBoards = Array.from({ length: 13 }, (_, idx) => idx === 0 ? null : makeSignBoard(512, 256, (cx, w, h, ok, rec, gs) => {
+    cx.clearRect(0, 0, w, h);
+    const bg = idx === 12 ? "#3d1d2d" : idx === 8 ? "#1b274a" : idx === 7 ? "#2e2257" : idx === 9 ? "#2b1e38" : "#d99f5b", bd = idx === 12 ? "#ff5c14" : idx === 8 ? "#42fff6" : idx === 7 ? "#b579fa" : idx === 9 ? "#ff8c19" : "#6b3e1f", dark = idx === 7 || idx === 8 || idx === 9 || idx === 12;
+    drawRBox(cx, 6, 6, w - 12, h - 12, 24, bg, bd, 10), drawBoardText(cx, worlds[idx], w / 2, 58, 48, "#ffe46b", "#3d1d0c", 9), drawRBox(cx, 40, 104, w - 80, 68, 20, ok ? "#1f6127" : "#781915", "#23120a", 5), drawBoardText(cx, "推荐速度 " + rec + " m/s", w / 2, 139, 34, ok ? "#88ff70" : "#ff6b5e", "#1a0d08", 6), drawBoardText(cx, realms[idx][0] + " · 守卫 " + gs + " m/s", w / 2, 208, 26, dark ? "#fff2cf" : "#4a2812", dark ? "#201228" : null, 5);
+  }));
+  function submitDoubleSign(board, x, y, z, ry, w, h) {
+    const m = mat(x, y, -z, ry);
+    submitSign(board, child(m, 0, 0, 0.155), w, h), submitSign(board, child(m, 0, 0, -0.155, PI), w, h);
+  }
   function ensureWorldMeshes() {
     farMesh || (farMesh = batch(() => block(0, -0.45, 0, 220, 0.2, 240, white))), homeKey !== String(S.land) && makeHome();
     const cur = zoneAt(P.z), visMin = Math.max(0, cur - 1), visMax = Math.min(12, cur + 2);
@@ -1299,6 +1455,15 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         let col = levelFlash > 0 ? [1, 0.88, 0.28] : j < lit ? running && j === lit - 1 ? [0.75 + 0.2 * sin(clock * 14), 1, 0.35] : [0.59, 0.94, 0.2] : [0.23, 0.49, 0.52];
         submit(treadmillLed, child(treadmill, -0.49 + 0.135 * j, 1.706, -0.676, 0, -0.29), col);
       }
+      const lp = landPrice(), lOk = S.land < 6 && S.cash >= lp;
+      farmBoard.update(S.land + ":" + num(lp) + ":" + (lOk ? 1 : 0), S.land, lp, lOk), submitDoubleSign(farmBoard, landSign.x, 1.78, landSign.z, 0.32, 2.46, 1.3);
+      const tc = trainerPrice(), tOk = S.cash >= tc;
+      treadmillBoard.update(S.trainer + 1 + ":" + num(tc) + ":" + (tOk ? 1 : 0), S.trainer + 1, tc, tOk), submitDoubleSign(treadmillBoard, treadmillSign.x, 1.78, treadmillSign.z, -0.38, 2.46, 1.3);
+    }
+    for (let w = Math.max(1, visMin); w <= visMax; w++) {
+      const ok = speed() >= recSpeed(w), zb = zoneBoards[w];
+      zb.update(ok ? 1 : 0, ok, recSpeed(w).toFixed(1), guardSpeed(w).toFixed(1));
+      for (const mnt of zoneSignMounts[w]) submitDoubleSign(zb, mnt.x, mnt.y, mnt.z, mnt.ry, mnt.w, mnt.h);
     }
     let run = running ? sin(runPhase) : P.moving ? sin(P.step) : 0, dy = Math.abs(run) * (running ? 0.09 : 0.063) + sin(clock * 3) * 0.014, body;
     if (training && mountT < 1 && mountFrom) {
@@ -1395,7 +1560,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
   }
   function hud() {
     const t = top, l = safe;
-    box(l, t, 173, 48, 22, "#203f36eb", "#fff3c5", 2.5), coin(l + 24, t + 24, 0.95), text(num(S.cash), l + 48, t + 25, 22, white, null, "left"), text("+" + num(income()) + "/秒", l + 160, t + 25, 15, "#baf399", null, "right"), box(l, t + 56, 137, 40, 18, speedPillPulse > 0 ? "#28594cef" : "#203f36df", speedPillPulse > 0 ? "#96ef32" : "#fff3c5", speedPillPulse > 0 ? 2.6 : 2), icon(l + 24, t + 76, "shoe"), text((mode === "shop" ? speed().toFixed(2) : speed().toFixed(1)) + " m/s", l + 83, t + 77, mode === "shop" ? 16 : 18, speedPillPulse > 0 ? "#baf399" : white);
+    box(l, t, 198, 48, 22, "#203f36eb", "#fff3c5", 2.5), coin(l + 24, t + 24, 0.95), text(num(S.cash), l + 48, t + 25, 22, white, null, "left"), text("+" + num(income()) + "/秒", l + 186, t + 25, 15, "#baf399", null, "right"), box(l, t + 56, 137, 40, 18, speedPillPulse > 0 ? "#28594cef" : "#203f36df", speedPillPulse > 0 ? "#96ef32" : "#fff3c5", speedPillPulse > 0 ? 2.6 : 2), icon(l + 24, t + 76, "shoe"), text((mode === "shop" ? speed().toFixed(2) : speed().toFixed(1)) + " m/s", l + 83, t + 77, mode === "shop" ? 16 : 18, speedPillPulse > 0 ? "#baf399" : white);
     let m = W / 2;
     if (box(m - 169, t, 338, 67, 24, carrying ? "#4a171ae8" : "#173c36e8", carrying ? "#ff7862" : "#fffbdd", 2.6), text(inHome() ? "安全家园" : S.world + 1 + " / 13   " + worlds[S.world], m, t + 18, 17, "#ffdb73"), text(task(), m, t + 44, 19, white), !mode && !carrying && !inHome() && S.world >= 1 && speed() < recSpeed(S.world)) {
       const bw = Math.min(410, W - 280), bx2 = m - bw / 2, by2 = t + 76;
@@ -1567,36 +1732,6 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         }
       }
     }
-    function signCard(x, y, w, h, sc, fn) {
-      at(x, y, sc, () => {
-        box(-w / 2, -h / 2 + 3, w, h, 12, "#5d351a", "#3a2110", 2.2), box(-w / 2, -h / 2, w, h, 12, "#f7dfad", "#734424", 2.6);
-      }), fn && worldHits.push({ x, y, hw: w * sc / 2 + 4, hh: h * sc / 2 + 4, fn });
-    }
-    if (!carrying && P.z < 18) {
-      let sq = project(landSign.x, landSign.z, 1.78);
-      if (sq.visible && sq.d < 36 && sq.y > top + 82 && sq.y < H - 84 && sq.x > safe + 145 && sq.x < W - safe - 135) {
-        const sc = clamp(11.5 / sq.d, 0.72, 1.15), price = landPrice(), canBuy = S.land < 6 && S.cash >= price;
-        signCard(sq.x, sq.y, 154, 78, sc, upgradeLand), at(sq.x, sq.y, sc, () => {
-          text("农田 Lv." + (S.land - 2) + " (" + S.land + "/6)", 0, -22, 14, "#5a3319"), text(S.land < 6 ? "升级至 Lv." + (S.land - 1) + " (+1 块田)" : "已达最高等级", 0, -5, 11.5, "#784826"), box(-64, 6, 128, 26, 9, S.land >= 6 ? "#8ed37c" : canBuy ? "#4bd44b" : "#ead8ad", ink, 1.8), S.land < 6 && canBuy && coin(-44, 19, 0.52), text(S.land >= 6 ? "已满级" : num(price) + " 金币", S.land < 6 && canBuy ? 8 : 0, 19, 12.5, S.land >= 6 || canBuy ? white : "#5a3319", S.land >= 6 || canBuy ? "#1f5e24" : null);
-        });
-      }
-      let tq = project(treadmillSign.x, treadmillSign.z, 1.78);
-      if (tq.visible && tq.d < 36 && tq.y > top + 82 && tq.y < H - 84 && tq.x > safe + 145 && tq.x < W - safe - 135) {
-        const sc = clamp(11.5 / tq.d, 0.72, 1.15), cost = trainerPrice(), canBuy = S.cash >= cost;
-        signCard(tq.x, tq.y, 154, 78, sc, upgradeTrainer), at(tq.x, tq.y, sc, () => {
-          text("跑步机 Lv." + (S.trainer + 1), 0, -22, 14, "#5a3319"), text("下级 Lv." + (S.trainer + 2) + " · ×" + (1 + (S.trainer + 1) * 0.75).toFixed(2), 0, -5, 11.5, "#784826"), box(-64, 6, 128, 26, 9, canBuy ? "#4bd44b" : "#ead8ad", ink, 1.8), canBuy && coin(-44, 19, 0.52), text(num(cost) + " 金币", canBuy ? 8 : 0, 19, 12.5, canBuy ? white : "#5a3319", canBuy ? "#1f5e24" : null);
-        });
-      }
-    }
-    for (let w = Math.max(1, S.world); w <= Math.min(12, S.world + 2); w++) {
-      let gq2 = project(0, zoneStart(w), 3.65);
-      if (gq2.visible && gq2.d < 78 && gq2.y > top + 68 && gq2.y < H - 84 && gq2.x > safe + 100 && gq2.x < W - safe - 100) {
-        const sc = clamp(16 / gq2.d, 0.48, 1.05), ok = speed() >= recSpeed(w);
-        at(gq2.x, gq2.y, sc, () => {
-          box(-90, -33, 180, 72, 12, "#5d351a", "#3a2110", 2.2), box(-90, -36, 180, 72, 12, "#c98c4b", "#6b3e1f", 2.6), text(worlds[w], 0, -18, 17, "#ffe15a", "#4d2710"), text("推荐速度 " + recSpeed(w).toFixed(1) + " m/s", 0, 4, 13.5, ok ? "#74ff6b" : "#ff4a3d", "#2b140d"), gq2.d < 42 && text(realms[w][0] + " · " + guardSpeed(w).toFixed(1) + " m/s", 0, 23, 11.5, "#fff5d6", "#4d2710");
-        }), worldHits.push({ x: gq2.x, y: gq2.y, hw: 90 * sc, hh: 36 * sc, fn: () => go(0, zoneStart(w) + 3.5, "") });
-      }
-    }
     if (!carrying && P.z < 12) {
       marker("我的田园", -8.8, 1.45, 1.98, green, () => {
         S.bags.length || ripe() >= 0 ? action() : panel("bag");
@@ -1643,13 +1778,20 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         return;
       }
     }
-    if (!carrying && near(landSign.x, landSign.z, 1.45, 52)) {
+    if (!carrying && near(landSign.x, landSign.z, 1.78, 68)) {
       upgradeLand();
       return;
     }
-    if (!carrying && near(treadmillSign.x, treadmillSign.z, 1.45, 52)) {
+    if (!carrying && near(treadmillSign.x, treadmillSign.z, 1.78, 68)) {
       upgradeTrainer();
       return;
+    }
+    if (!carrying) {
+      for (let w = Math.max(1, S.world); w <= Math.min(12, S.world + 2); w++)
+        for (const mnt of zoneSignMounts[w]) if (near(mnt.x, mnt.z, mnt.y, 68)) {
+          go(0, zoneStart(w) + 3.5, "");
+          return;
+        }
     }
     if (!carrying && (near(treadmillPos.x, treadmillPos.z, 0.6, 68) || near(treadmillPos.x, treadmillPos.z, 1.5, 58))) {
       dist(treadmillPos.x, treadmillPos.z) < 2.5 ? panel("shop") : go(treadmillPos.x - 1.45, treadmillPos.z - 0.7, "train");

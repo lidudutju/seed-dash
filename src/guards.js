@@ -1,96 +1,96 @@
-// Each guardian has one baked body, two animated appendages, and an oversized signature weapon.
+// Each guardian has one baked body, two animated appendages, and a well-proportioned signature weapon.
 const guardMeshes=new Array(13);
-const guardScale=w=>1.38+w*.04;
+const guardScale=w=>1.24+w*.035;
 function bakeWeapon(w){
  const steel='#d8e4f0',darkSteel='#3c4658';
  return batch(()=>{
   if(w===0){
-   // Giant Golden Pitchfork
-   cyl(0,1.65,0,.085,3.5,1,bark);
-   block(0,3.2,.02,1.18,.18,.16,gold);
-   for(let j=-1;j<=1;j++){cyl(j*.48,3.85,.02,.07,1.25,.85,steel);spike(j*.48,4.45,.02,.10,.52,gold)}
+   // Golden Pitchfork
+   cyl(0,.5,0,.06,1.9,1,bark);
+   block(0,1.42,.01,.88,.13,.12,gold);
+   for(let j=-1;j<=1;j++){cyl(j*.34,1.76,.01,.052,.62,.85,steel);spike(j*.34,2.05,.01,.078,.32,gold)}
   }else if(w===1){
-   // Giant Pharaoh Golden Halberd
-   cyl(0,1.8,0,.085,3.8,1,'#7d4324');
-   block(0,3.4,.08,.18,1.5,.45,gold);
-   for(let j=0;j<5;j++)block(0,3.2+j*.25,.42+sin(j*.55)*.45,.12,.38,.56,gold,.35*j);
-   spike(0,4.25,0,.18,.75,gold);ball(0,3.45,.16,.24,.24,.18,scarlet);
+   // Pharaoh Golden Halberd
+   cyl(0,.55,0,.062,2.0,1,'#7d4324');
+   block(0,1.52,.06,.13,.95,.32,gold);
+   for(let j=0;j<5;j++)block(0,1.38+j*.16,.28+sin(j*.55)*.30,.09,.26,.38,gold,.35*j);
+   spike(0,2.05,0,.14,.48,gold);ball(0,1.54,.12,.18,.18,.14,scarlet);
   }else if(w===2){
-   // Colossal Frost Spiked Mace
-   cyl(0,1.6,0,.095,3.4,1,'#4d6b8a');
-   cyl(0,3.45,0,.62,1.3,1.25,'#75bfff',0,0,0,8);
-   ball(0,4.15,0,.64,.35,.64,snow);
-   for(let k=0;k<6;k++){let a=k*TAU/6;spike(cos(a)*.58,3.45,sin(a)*.58,.16,.68,ice,PI/2)}
+   // Frost Spiked Mace
+   cyl(0,.5,0,.07,1.8,1,'#4d6b8a');
+   cyl(0,1.55,0,.44,.85,1.22,'#75bfff',0,0,0,8);
+   ball(0,2.0,0,.46,.24,.46,snow);
+   for(let k=0;k<6;k++){let a=k*TAU/6;spike(cos(a)*.42,1.55,sin(a)*.42,.12,.45,ice,PI/2)}
   }else if(w===3){
-   // Giant Jungle Totem Spear
-   cyl(0,1.9,0,.08,4.0,1,cocoa);
-   cyl(0,3.2,0,.22,.26,1.1,gold);
-   block(0,3.85,0,.78,.95,.14,'#2ae07a');
-   spike(0,4.35,0,.24,1.1,aqua);
-   for(let j of [-1,1])spike(j*.34,3.6,0,.13,.55,gold,-j*.65);
+   // Jungle Totem Spear
+   cyl(0,.55,0,.06,2.05,1,cocoa);
+   cyl(0,1.42,0,.16,.18,1.1,gold);
+   block(0,1.75,0,.56,.62,.11,'#2ae07a');
+   spike(0,2.05,0,.18,.62,aqua);
+   for(let j of [-1,1])spike(j*.25,1.62,0,.095,.38,gold,-j*.65);
   }else if(w===4){
-   // Giant Ship Anchor Cleaver
-   cyl(0,1.7,0,.10,3.6,1,darkSteel);
-   ring(0,3.55,0,.28,.08,gold);
-   block(0,3.15,0,1.5,.24,.22,darkSteel);
-   for(let j of [-1,1]){block(j*.56,2.55,0,.32,1.1,.22,steel,0,0,-j*.42);spike(j*.88,2.9,0,.24,.62,scarlet,-j*.45)}
+   // Ship Anchor Cleaver
+   cyl(0,.52,0,.072,1.9,1,darkSteel);
+   ring(0,1.52,0,.20,.06,gold);
+   block(0,1.28,0,1.08,.18,.16,darkSteel);
+   for(let j of [-1,1]){block(j*.42,.92,0,.23,.74,.16,steel,0,0,-j*.42);spike(j*.65,1.15,0,.18,.44,scarlet,-j*.45)}
   }else if(w===5){
-   // Colossal Magma Greatsword
-   cyl(0,.55,0,.10,1.2,1,night);
-   block(0,1.15,0,1.35,.26,.34,gold);
-   block(0,2.75,0,.64,3.1,.2,night);
-   block(0,2.85,0,.44,2.8,.25,lava);
-   spike(0,4.3,0,.34,.9,sunny);
+   // Magma Greatsword
+   cyl(0,.15,0,.072,.8,1,night);
+   block(0,.58,0,.95,.20,.26,gold);
+   block(0,1.45,0,.45,1.65,.15,night);
+   block(0,1.50,0,.31,1.48,.19,lava);
+   spike(0,2.25,0,.24,.55,sunny);
   }else if(w===6){
-   // Giant Candy War-Mallet
-   cyl(0,1.65,0,.09,3.5,1,white);
-   cyl(0,3.45,0,.68,1.6,1,peach,0,0,PI/2,12);
-   for(let j of [-1,1])cyl(j*.78,3.45,0,.72,.22,1,gold,0,0,PI/2,12);
-   ring(0,3.45,0,.71,.12,cream);
+   // Candy War-Mallet
+   cyl(0,.52,0,.068,1.85,1,white);
+   cyl(0,1.62,0,.46,1.12,1,peach,0,0,PI/2,12);
+   for(let j of [-1,1])cyl(j*.55,1.62,0,.49,.16,1,gold,0,0,PI/2,12);
+   ring(0,1.62,0,.48,.09,cream);
   }else if(w===7){
-   // Giant Amethyst Reaper Scythe
-   cyl(0,1.9,0,.085,3.9,1,night);
-   group(mat(0,3.65,0,0,0,-.3),()=>{
-    block(.65,0,0,1.4,.28,.14,'#875eff');
-    block(1.35,-.28,0,.95,.24,.12,aqua,0,0,-.55);
-    spike(1.85,-.55,0,.18,.68,ice,PI-.45);
+   // Amethyst Reaper Scythe
+   cyl(0,.62,0,.062,2.15,1,night);
+   group(mat(0,1.65,0,0,0,-.28),()=>{
+    block(.46,0,0,.98,.20,.10,'#875eff');
+    block(.95,-.19,0,.66,.18,.09,aqua,0,0,-.55);
+    spike(1.30,-.38,0,.13,.46,ice,PI-.45);
    });
   }else if(w===8){
-   // Giant Plasma Energy Glaive
-   cyl(0,1.8,0,.09,3.8,1,'#475b88');
-   ring(0,3.1,0,.34,.09,aqua);
-   block(0,3.95,0,.52,1.75,.16,aqua);
-   block(0,4.05,0,.22,1.5,.22,scarlet);
-   spike(0,4.85,0,.22,.72,white);
+   // Plasma Energy Glaive
+   cyl(0,.52,0,.068,1.9,1,'#475b88');
+   ring(0,1.38,0,.24,.065,aqua);
+   block(0,1.86,0,.38,1.08,.12,aqua);
+   block(0,1.90,0,.16,.92,.16,scarlet);
+   spike(0,2.38,0,.16,.44,white);
   }else if(w===9){
-   // Giant Haunted Lantern Scythe
-   cyl(0,1.9,0,.085,3.9,1,'#3a2442');
-   block(.6,3.7,0,1.35,.26,.14,'#b78eff',0,0,-.22);
-   spike(1.35,3.45,0,.22,.8,cream,PI-.4);
-   ball(1.25,2.95,0,.22,.28,.22,'#ff8c19');
+   // Haunted Lantern Scythe
+   cyl(0,.62,0,.062,2.15,1,'#3a2442');
+   block(.42,1.68,0,.94,.20,.10,'#b78eff',0,0,-.22);
+   spike(.95,1.50,0,.16,.54,cream,PI-.4);
+   ball(.88,1.18,0,.16,.20,.16,'#ff8c19');
   }else if(w===10){
-   // Giant Poseidon Trident
-   cyl(0,1.8,0,.085,3.8,1,gold);
-   block(0,3.45,0,1.28,.22,.2,gold);
+   // Poseidon Trident
+   cyl(0,.52,0,.064,1.9,1,gold);
+   block(0,1.46,0,.92,.16,.15,gold);
    for(let j=-1;j<=1;j++){
-    cyl(j*.54,4.05,0,.09,1.2,.85,aqua);
-    spike(j*.54,4.65,0,.15,j===0?.85:.62,gold);
+    cyl(j*.38,1.82,0,.066,.74,.85,aqua);
+    spike(j*.38,2.18,0,.11,j===0?.56:.40,gold);
    }
   }else if(w===11){
-   // Giant Radiant Jousting Lance
-   cyl(0,.65,0,.1,1.3,1,gold);
-   cyl(0,1.35,0,.44,.65,.22,white);
-   spike(0,1.7,0,.4,3.1,gold);
-   for(let k=0;k<4;k++)ring(0,1.8+k*.55,0,.36-k*.07,.06,aqua);
+   // Radiant Jousting Lance
+   cyl(0,.12,0,.075,.9,1,gold);
+   cyl(0,.64,0,.32,.44,.22,white);
+   spike(0,.88,0,.29,1.72,gold);
+   for(let k=0;k<4;k++)ring(0,.95+k*.32,0,.26-k*.05,.045,aqua);
   }else{
-   // Colossal Dragonfire Battleaxe
-   cyl(0,1.9,0,.11,4.0,1,night);
-   block(0,3.55,0,1.95,1.25,.22,night);
+   // Dragonfire Battleaxe
+   cyl(0,.62,0,.078,2.1,1,night);
+   block(0,1.58,0,1.35,.86,.16,night);
    for(let j of [-1,1]){
-    block(j*.88,3.55,0,.42,1.45,.26,lava,0,0,j*.18);
-    spike(j*1.05,4.25,0,.22,.55,gold,-j*.4);
+    block(j*.62,1.58,0,.30,1.00,.19,lava,0,0,j*.18);
+    spike(j*.74,2.06,0,.16,.38,gold,-j*.4);
    }
-   spike(0,4.15,0,.26,.85,gold);
+   spike(0,1.98,0,.19,.56,gold);
   }
  });
 }
@@ -177,10 +177,10 @@ function drawGuard(g){
   let j=n*2-1;
   submit(gm.limbs[n],child(m,j*gm.x,gm.y,wing?-.21:.16,0,wing?0:j*sin(cycle)*.55,j*(wing?.47*sin(cycle)-.06:.18*sin(cycle))));
  }
- // Mount oversized intimidating weapon to right shoulder/hand and swing fiercely during chase.
- const wx=gm.x+.32,wy=gm.y+.18,wz=.36;
- const wRx=alerted?-.95:chasing?-.35+sin(cycle)*.95:.15+sin(clock*2.2+w)*.12;
- const wRz=chasing?-.25+cos(cycle)*.35:-.22;
+ // Mount well-proportioned weapon in right hand and swing during chase.
+ const wx=gm.x+.16,wy=gm.y+.06,wz=.26;
+ const wRx=alerted?-.72:chasing?-.25+sin(cycle)*.78:.12+sin(clock*2.2+w)*.10;
+ const wRz=chasing?-.18+cos(cycle)*.28:-.16;
  submit(gm.weapon,child(m,wx,wy,wz,0,wRx,wRz));
  if(active){
   submit(halo,mat(g.x,.07,-g.z,0,0,0,sc*(1.65+.28*sin(clock*12))),[1,.18,.12],false);
