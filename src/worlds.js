@@ -1,7 +1,7 @@
 // Heights, trail widths, landmarks and the moving cast share one coordinate system.
 // Z is positive along the route. Local models face +Z in renderer space.
 const realms=[
- ['牧羊犬','风车与苹果林','#d4f1ff','#7ccaed','#9ad661','#eaba76','#8fc857',0,0,0],
+ ['牧羊犬','风车与苹果林','#d4f1ff','#7ccaed','#8ed35b','#eaba76','#8fc857',0,0,0],
  ['金甲蝎','日落金字塔','#ffe3a8','#f5844d','#efab59','#ba6539','#ffdd85',.72,-1.7,8.8],
  ['雪怪','极光冰堡','#d2efff','#679de2','#edfbff','#5ab8d6','#b6eefb',1.22,1.25,6.5],
  ['雨林蛙王','藤蔓神庙','#bbefb7','#47bdbc','#85c950','#356f46','#bfa05f',.38,-1.55,5.9],
@@ -15,21 +15,10 @@ const realms=[
  ['天马','云上神殿','#ffe8d4','#7dacf7','#b4e3c5','#dfa75c','#fff2d5',1.44,-1.1,4.1],
  ['赤焰巨龙','黑曜龙堡','#ffae69','#63284d','#792d40','#2b1b34','#96505c',1.38,1.6,4.7]
 ];
-const realm=()=>realms[S.world];
-function route(z){
- const [,,,,,,,rise,bend,width]=realm(),u=clamp((z-2.65)/(D()-5.3),0,1),t=u*u*(3-2*u),a=sin(t*PI);
- if(!S.world)return {x:0,y:0,w:9.6};
- const bridge=[4,5,8,11,12].includes(S.world);
- const x=bend*sin(PI*2*t)*.72+sx()*t*.42;
- const y=rise*t+([2,3,6,8,11].includes(S.world)?.48:.18)*a*a;
- const w=10.1-(10.1-width)*Math.min(1,a*(bridge?2.15:1.45))+(S.world===8?.81*cos(6*PI*t)*a:0);
- return {x,y,w}
-}
-const heightAt=z=>route(z).y;
-function confine(x,z){
- if(!S.world)return clamp(x,-9.1,9.1);
- let r=route(z);return clamp(x,Math.max(-9.1,r.x-r.w+.38),Math.min(9.1,r.x+r.w-.38))
-}
+const realm=(w=S.world)=>realms[w];
+function route(z){return {x:0,y:0,w:WORLD_HALF_W}}
+const heightAt=()=>0;
+function confine(x){return clamp(x,-WORLD_HALF_W,WORLD_HALF_W)}
 function facet(a,b,c,f){
  let ab=new V(...b).sub(new V(...a)),ac=new V(...c).sub(new V(...a)),n=ab.cross(ac).normalize();
  if(n.y<0)n.negate();
@@ -80,60 +69,104 @@ function pumpkin(x,y,z,k){
 function arch(x,z,y,r,f,t=.132){
  group(mat(x,y,-z),()=>{mesh(geom('arch'+t,()=>new MeshKit.TorusGeometry(1,t,6,32)),0,0,0,r,r,r,f)})
 }
-function floatingIsle(x,z,y,k,f,decor){
- place(x,z,k,()=>{cyl(0,-1.296,0,.38,2.6,6.74,'#594c88',0,0,0,7);cyl(0,0,0,2.62,.415,1,f,0,0,0,7);decor()},.22,y)
+function fencePost(x,z,postCol='#915633',capCol='#fff1c5'){
+ block(x,.54,z,.22,1.08,.22,postCol);
+ block(x,1.12,z,.28,.12,.28,capCol);
 }
-function seaBed(end,random){
- const i=S.world,sky=['','#e39759','#92cbe0','#238963','#21bad7','#ff5017','#ee83b7','#372569','#101632','#392c53','#338eb4','#eed9f3','#e53d18'][i];
- if(i!==8&&i!==11)block(0,-1.021,-10,166,.88,162,sky);
- if(i===4||i===5||i===12||i===10){
-  for(let k=0;k<180;k++)block(random()*64-32,-.56,random()*56-40,.3+random()*3,.034,.06+random()*.26,i===4?'#8cfcf1':i===10?'#4fd2de':k%2?sunny:'#ffac1b',0,random()*.4)
- }
- for(let j=0;j<24;j++){
-  let a=j*TAU/24,x=cos(a)*(29+random()*7),z=sin(a)*30+end*.5,k=.67+random()*.75;
-  if(i===8||i===11){
-   if(j%2===0)floatingIsle(x,z,random()*9-2,k,i===8?'#9eb4ee':'#91daab',()=>{if(i===8)crystal(0,.15,0,1.15,aqua);else{cyl(0,1.4,0,.36,2.8,1,cream);rock(0,3.1,0,1.8,1.31,1.67,'#ffc9be')}});
-  }else if(i===4){rock(x,-.49,-z,6,2.25*k,6,'#ffdb98');place(x,z,k,palm,0,1.4*k)}
-  else if(i===2){spike(x,-1,-z,9,15*k,'#76a2c6');spike(x,7*k-1,-z,4.92,8.13*k,white)}
-  else if(i===1){rock(x,-2,-z,10,7*k,8,j%2?'#cf6536':'#f3a542',0,a,.099);cyl(x,3,-z,3,7*k,.58,'#c56636',0,0,0,6)}
-  else if(i===7){crystal(x,-1,-z,6*k,j%2?'#5d47ae':'#456cba');spike(x,11,-z,2.44,7,'#473881',PI)}
-  else if(i===6){ball(x,0,-z,7,8*k,8,[peach,'#c59bea','#94e6dc'][j%3]);ball(x,4.83*k,-z,6,4*k,6,'#ffe6ed')}
-  else{let f=['','','','#247f56','','#512939','','','','#3c2656','#177792','','#481f35'][i];rock(x,-.69,-z,8,k*9,7,f,0,a);if([5,12,9].includes(i))spike(x,0,-z,3.14,14*k,f)}
-  if([1,2,3,4,6,11].includes(i)&&j%2===0)for(let s=-1;s<=1;s++)rock(x+s*2.41,(i===11?1:7)+k*2+(s===0?1:0),-z,3.2,1.6,2.8,white)
- }
- if(i===8||i===9||i===7){
-  for(let j=0;j<160;j++){let a=random()*TAU,r=24+random()*16;rock(r*cos(a),random()*29-3,r*sin(a)-7,.078,.094,.081,j%3?white:gold)}
-  if(i===8){ball(-10,6,-end-10,4.9,4.9,4.9,'#f5ac71');group(mat(-10,6,-end-10,0,.21,.37),()=>{ring(0,0,0,7,.065,'#ffda8b');ring(0,.13,0,6.12,.042,'#f77495')})}
-  if(i===9)ball(-8.7,6.4,-end-9,3.35,3.35,3.35,'#ffe69a')
- }
+function fenceRail(x1,z1,x2,z2,col='#a8663a'){
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+ if(len<.05)return;
+ const ry=Math.atan2(dx,dz);
+ group(mat((x1+x2)*.5,0,(z1+z2)*.5,ry),()=>{
+  block(0,.36,0,.11,.15,len,col);
+  block(0,.78,0,.11,.15,len,col);
+ });
 }
-function drawTrail(end,random){
- const i=S.world,[,,fog,sky,groundCol,border,road]=realm(),bridge=[4,5,8,11,12].includes(i);
- // Connect cross-sections with a continuous walkable surface and solid banks.
- for(let z=-6;z<end+6;z+=.5){
-  let a=route(z),b=route(z+.5),inside=z>=3&&z<end-2.5;
-  const strip=(l,r,l2,r2,h,col)=>panel3([l,a.y+h,-z],[r,a.y+h,-z],[r2,b.y+h,-z-.5],[l2,b.y+h,-z-.5],col);
-  let edge=bridge&&inside?border:groundCol,ra=inside?Math.min(a.w-.38,i===2?3.12:i===3?1.93:i===10?2.95:2.55):2.36;
-  strip(a.x-a.w,a.x+a.w,b.x-b.w,b.x+b.w,0,edge);
-  let f=road;
-  if(i===4)f=Math.floor(z*2)%2?'#d48d48':'#f4bb76';
-  if(i===6)f=['#fff6ce','#ffbad4','#ccfcf0'][Math.abs(Math.floor(z/1.5))%3];
-  if(i===8)f=Math.floor(z)%2?'#536794':'#6377a4';
-  if(i===11)f=Math.floor(z*2)%4?'#fff2da':'#f3cf99';
-  if(i===12||i===5||i===7)f=Math.floor(z*2)%3?road:rgb(road).map(v=>v*.79);
-  strip(a.x-ra,a.x+ra,b.x-ra,b.x+ra,.016,f);
+function buildZone(w){
+ zoneBlockers[w]=[];
+ return batch(()=>{
+  let seed=999+w;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const z0=zoneStart(w),z1=zoneEnd(w),midZ=(z0+z1)*.5;
+  const [,,,,groundCol,border,road]=realm(w);
+  const gAlt=rgb(groundCol).map(v=>v*.955);
+  // Continuous wide zone floor and central roadway.
+  block(0,-.12,-midZ,32.8,.24,ZONE_LEN,groundCol);
+  for(let k=0;k<8;k+=2)block(0,.002,-(z0+(k+.5)*(ZONE_LEN/8)),32.76,.006,ZONE_LEN/8,gAlt);
+  block(0,.008,-midZ,7.2,.016,ZONE_LEN,road);
   for(let j of [-1,1]){
-   let x=a.x+j*a.w,xx=b.x+j*b.w;
-   panel3([x,a.y,-z],[xx,b.y,-z-.5],[xx,b.y-1.5,-z-.5],[x,a.y-1.5,-z],border);
-   strip(a.x+j*ra,a.x+j*(ra+.095),b.x+j*ra,b.x+j*(ra+.095),.024,i===8?aqua:i===11?gold:border);
-   if(inside&&bridge){
-    strip(x,x-j*.191,xx,xx-j*.191,.034,[5,12].includes(i)?lava:i===8?aqua:gold);
-    if(z%2===1){cyl(x,a.y+.342,-z,.137,.708,.89,border);rock(x,a.y+.749,-z,.168,.166,.166,i===8?aqua:gold)}
-   }
-   if(inside&&i===8&&z%3===0)block(a.x+j*1.72,a.y+.05,-z,.83,.045,.132,aqua,0,j*.55);
-   if(inside&&[1,3,9,10].includes(i))rock(a.x+j*random()*2.2,a.y+.017,-z,.099+random()*.133,.025,.12,i===9?'#ee9233':cream)
+   block(j*3.68,.012,-midZ,.16,.018,ZONE_LEN,w===8?aqua:w===11?gold:border);
+   block(j*16.45,-.55,-midZ,.4,1.1,ZONE_LEN,border);
   }
- }
- block(0,.006,0,19.9,.028,2,road);
- if(i===8||i===11)for(let j of [-1,1]){floatingIsle(8*j,6.45,1.1,1.05,i===11?'#bce9a2':'#8994bb',()=>{if(i===8)crystal(0,.22,0,1.14,aqua);else pine()});floatingIsle(12*j,end-4,-.32,1.53,road,()=>{crystal(0,.2,0,1.15,i===8?'#b988ff':gold)})}
+  // Wooden perimeter fences along X = +-FENCE_X.
+  const step=2.8;
+  for(let j of [-1,1]){
+   const fx=j*FENCE_X;
+   for(let z=z0;z<z1-.1;z+=step){
+    fencePost(fx,-z,'#8c512f',w===2?ice:'#fff0c4');
+    fenceRail(fx,-z,fx,-Math.min(z1,z+step),'#a8663a');
+   }
+  }
+  // Divider fence and grand wooden gate archway between stitched biomes (w >= 1).
+  if(w>=1){
+   for(let i=-5;i<6;i++)block(i+.5,.028,-z0,1,.034,.32,'#13e4f2'),block(i+.5,.046,-z0,.7,.014,.09,'#c5ffff');
+   for(let j of [-1,1]){
+    for(let k=0;k<=6;k++){
+     const px=j*(GATE_HALF_W+k*(FENCE_X-GATE_HALF_W)/6);
+     fencePost(px,-z0,'#7c4627','#fff0c4');
+    }
+    fenceRail(j*GATE_HALF_W,-z0,j*FENCE_X,-z0,'#9e5d34');
+    // Archway pillars framing the central gate.
+    block(j*5.95,2.3,-z0,.56,4.6,.56,'#7c4627');
+    block(j*5.95,4.72,-z0,.76,.28,.76,w===8?aqua:w===5||w===12?lava:gold);
+   }
+   // Suspended wooden gate signboard above the open central archway.
+   block(0,3.65,-z0,7.5,1.6,.24,'#6b3e1f');
+   block(0,3.65,-z0,7.1,1.28,.28,'#c98c4b');
+   block(0,4.52,-z0,12.4,.22,.36,'#8d522c');
+  }
+  // Seed patch garden bed inside z0 + [13.0, 22.2].
+  const pz0=z0+13.0,pz1=z0+22.2,pmid=(pz0+pz1)*.5;
+  block(0,.035,-pmid,13.6,.07,9.2,'#6f3e22');
+  block(0,.072,-pmid,12.6,.03,8.2,'#854b29');
+  for(let j of [-1,1]){
+   block(j*6.65,.14,-pmid,.34,.28,9.2,'#9b5b34');
+   for(let k=0;k<7;k++){
+    const bz=pz0+k*1.52;
+    rock(j*6.65,.34,-bz,.38,.34,.38,k%2?'#44a348':'#72c949');
+   }
+  }
+  for(let k=-5;k<=5;k++){
+   if(Math.abs(k)>=2)rock(k*1.12,.32,-pz0,.38,.32,.38,k%2?'#44a348':'#72c949');
+   rock(k*1.18,.32,-pz1,.38,.32,.38,k%2?'#44a348':'#72c949');
+  }
+  // Mud puddles in approach lane.
+  for(const m of mud(w)){
+   ball(m.x,.018,-m.z,1.68,.06,.98,'#7c391d');
+   ball(m.x,.052,-m.z,1.38,.045,.76,'#a35526');
+   for(let j=0;j<5;j++)rock(m.x+sin(j*2)*.95,.09,-m.z+cos(j)*.42,.1,.04,.09,'#d48a52');
+  }
+  // Biome obstacles (hay bales / crates / themed blocks).
+  const obsMain=['#d69b49','#cf8d4c','#96e3ff','#4b8255','#b87a46','#54364a','#f29bb8','#6f5bb3','#6678ad','#6e4d82','#46b3bd','#e6d5b8','#5c2c3f'][w];
+  const obsTrim=['#8a522c','#8f5327','#e6fbff','#2c5736','#784826','#ff6d29','#fff0c4','#9beeff','#42fff6','#ff942e','#ffe3b3','#fff7e0','#ff5c14'][w];
+  for(const o of obstacles(w)){
+   group(mat(o.x,0,-o.z),()=>{
+    soft(0,o.h*.5,0,o.hw*2,o.h,o.hd*2,obsMain);
+    for(let j of [-1,1])block(j*(o.hw*.52),o.h*.5,0,.13,o.h+.05,o.hd*2+.06,obsTrim);
+    block(0,o.h-.06,0,o.hw*2+.08,.11,o.hd*2+.08,obsTrim);
+   });
+  }
+  // Biome-specific ground scatter on left/right lawns.
+  for(let k=0;k<36;k++){
+   const side=k%2?1:-1,gx=side*(4.6+random()*10.5),gz=z0+1.8+random()*(ZONE_LEN-3.6);
+   if(Math.abs(gx)<7.5&&gz>pz0-1&&gz<pz1+1)continue;
+   if(w===1||w===4)rock(gx,.08,-gz,.26+random()*.2,.14,.22,w===1?'#d98b44':'#f3c978');
+   else if(w===2||w===7||w===8)crystal(gx,0,-gz,.28+random()*.15,w===8?aqua:w===7?'#a078ff':ice,(random()-.5)*.25);
+   else if(w===9)pumpkin(gx,0,-gz,.45);
+   else{
+    for(let u of [-1,1])rock(gx+.08*u,.12,-gz,.06,.16,.05,k%2?groundCol:'#4fa83c',0,0,-u*.4);
+    if(k%3===0)rock(gx,.26,-gz,.11,.1,.09,[cream,'#ff9b38','#ff7093'][k%3]);
+   }
+  }
+  buildZoneLandmarks(w,random);
+ });
 }

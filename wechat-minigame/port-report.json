@@ -1,6 +1,6 @@
 {
   "smokeTest": "passed",
-  "output": "PASS: orbit, pitch, pinch, simultaneous joystick, recenter, touch, chase, harvest, save/reload, background, loss/retry, training, unlock; finite geometry and camera, 13 seeded stage checks, win, rebirth",
+  "output": "PASS: stitched biomes, larger map/smaller hero, farm & treadmill signboards, chase tension, orbit/pitch/pinch, 13 seeded stage checks, win, rebirth",
   "files": [
     {
       "path": "THREE-LICENSE.txt",
@@ -8,7 +8,7 @@
     },
     {
       "path": "game.js",
-      "bytes": 199722
+      "bytes": 210187
     },
     {
       "path": "game.json",
@@ -16,7 +16,7 @@
     },
     {
       "path": "mock-wx-test.js",
-      "bytes": 5785
+      "bytes": 6975
     },
     {
       "path": "project.config.json",

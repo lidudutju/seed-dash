@@ -26,9 +26,9 @@ void main(){float h=clamp((uv.y-.5)*1.12-pitch*.88,0.,1.);gl_FragColor=vec4(mix(
 const shadow=shader('attribute vec3 a;uniform mat4 vp,m;void main(){gl_Position=vp*m*vec4(a,1.);}',`precision highp float;
 void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`);
 const scene=shader(`attribute vec3 a,normal,color;uniform mat4 vp,m,sun;uniform vec3 eye;
- varying vec3 n,col,sc,dir;void main(){vec4 w=m*vec4(a,1.);dir=eye-w.xyz;n=normalize(mat3(m)*normal);col=color;
+ varying vec3 n,col,sc,dir,wp;void main(){vec4 w=m*vec4(a,1.);wp=w.xyz;dir=eye-w.xyz;n=normalize(mat3(m)*normal);col=color;
  sc=(sun*vec4(w.xyz+n*.028,1.)).xyz*.5+.5;gl_Position=vp*w;}`,`precision highp float;
- varying vec3 n,col,sc,dir;uniform vec3 fog,tint;uniform sampler2D tex;uniform float bias;uniform vec2 sz;
+ varying vec3 n,col,sc,dir,wp;uniform vec3 fog,tint;uniform sampler2D tex;uniform float bias;uniform vec2 sz;
  float lit(vec2 delta){vec2 v=texture2D(tex,sc.xy+delta/1024.).rg;return step(sc.z-.0011,v.x+v.y/255.);}
  void main(){
  if(bias>0.&&length(dir)<bias-.53){
@@ -40,9 +40,16 @@ const scene=shader(`attribute vec3 a,normal,color;uniform mat4 vp,m,sun;uniform 
  p=.25*(lit(vec2(-.55,-.55))+lit(vec2(.55,-.55))+lit(vec2(-.55,.55))+lit(vec2(.55,.55)));}
  float rim=pow(1.-max(0.,dot(normalize(dir),N)),3.);
  vec3 base=col*tint;
+ if(N.y>.94&&abs(wp.y)<.09){
+  float fade=1.-smoothstep(14.,42.,length(dir));
+  vec2 cell=fract(wp.xz*.75)-.5;
+  float stud=1.-smoothstep(.20,.27,length(cell));
+  float seam=smoothstep(.45,.495,max(abs(cell.x),abs(cell.y)));
+  base*=1.+fade*(stud*.055-seam*.065);
+ }
  vec3 light=vec3(.62,.66,.74)+N.y*.12+vec3(.34,.305,.228)*d*p;
  vec3 res=base*light+vec3(.052,.058,.06)*rim+vec3(.024,.018,.012)*d;
- gl_FragColor=vec4(mix(res,fog,smoothstep(16.,64.,length(dir))*.91),1.);}`);
+ gl_FragColor=vec4(mix(res,fog,smoothstep(44.,155.,length(dir))*.92),1.);}`);
 function buffer(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);// Bound individual transfers for software WebGL and mobile GPU drivers.
  gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.STATIC_DRAW);
  for(let start=0;start<data.length;start+=65536)
@@ -58,12 +65,12 @@ function texture(filter){
 let hudTex,depthTex,fb,rb;
 function targets(){
  hudTex=texture(gl.LINEAR);depthTex=texture(gl.NEAREST);
-gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-fb=gl.createFramebuffer();rb=gl.createRenderbuffer();
-gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,depthTex,0);
-gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,1024,1024);
-gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
-gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ fb=gl.createFramebuffer();rb=gl.createRenderbuffer();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,depthTex,0);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,1024,1024);
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
 }
 targets();
 if(canvas.addEventListener){
@@ -106,9 +113,18 @@ function cyl(x,y,z,r,h,t,f,rx=0,ry=0,rz=0,n=12){
 }
 function ring(x,y,z,r,t,f){mesh(geom('ring'+t,()=>new MeshKit.TorusGeometry(1,t,6,36)),x,y,z,r,r,r,f,PI/2)}
 function lathe(profile,color){mesh(new MeshKit.LatheGeometry(profile.map(q=>new V2(...q)),24),0,0,0,1,1,1,color)}
-let yaw=0,pitch=S.world?.242:.374,zoom=S.world?8.3:7.55,heading=PI,pan=null,pinch=null,camX=0,camZ=0,first=true,camY=0,draws=0,tris=0;
-const vp=new M(),inv=new M(),lightVP=new M(),eye=new V(),look=new V(),skyTint=[.82,.944,.985];
+let yaw=0,pitch=.42,zoom=11.5,heading=PI,pan=null,pinch=null,camX=0,camZ=0,first=true,camY=0,draws=0,tris=0;
+const vp=new M(),inv=new M(),lightVP=new M(),eye=new V(),look=new V(),skyTint=[.82,.944,.985],skyCol=[.514,.847,1];
 function view(eye,target){return new M().lookAt(eye,target,upAxis).setPosition(eye).invert()}
+function blendAtmosphere(){
+ const w=zoneAt(P.z),z0=zoneStart(w),z1=zoneEnd(w);
+ const fogA=w?rgb(realms[w][2]):[.82,.944,.985],skyA=w?rgb(realms[w][3]):rgb(palettes[0][0]);
+ let w2=w,t=0;
+ if(w>0&&P.z-z0<6){w2=w-1;t=clamp((6-(P.z-z0))/12,0,.5)}
+ else if(w<12&&z1-P.z<6){w2=w+1;t=clamp((6-(z1-P.z))/12,0,.5)}
+ const fogB=w2?rgb(realms[w2][2]):[.82,.944,.985],skyB=w2?rgb(realms[w2][3]):rgb(palettes[0][0]);
+ for(let k=0;k<3;k++){skyTint[k]=mix(fogA[k],fogB[k],t);skyCol[k]=mix(skyA[k],skyB[k],t)}
+}
 function camera(dt){
  if(camGoal){
   const cl=1-Math.exp(-dt*7);
@@ -117,24 +133,25 @@ function camera(dt){
   if(Math.abs(dy)<.005&&Math.abs(pitch-camGoal.pitch)<.005&&Math.abs(zoom-camGoal.zoom)<.01){yaw=camGoal.yaw;pitch=camGoal.pitch;zoom=camGoal.zoom;camGoal=null}
  }
  const lag=first?1:1-Math.exp(-dt*16);first=false;
- const tx=mode==='shop'?4.74:P.x,tz=mode==='shop'?.83:P.z,ty=mode==='shop'?-.08:heightAt(P.z)+P.y*.43;
+ const tx=mode==='shop'?treadmillPos.x:P.x,tz=mode==='shop'?treadmillPos.z:P.z,ty=mode==='shop'?-.05:P.y*.35;
  const tlag=mode==='shop'?1-Math.exp(-dt*8):lag;
  camX=mix(camX,tx,tlag);camZ=mix(camZ,tz,tlag);camY=mix(camY,ty,tlag);
- look.set(camX,1.05+camY,-camZ);
- let k=zoom;
+ const sx0=camShake&&!mode?sin(clock*37)*camShake:0,sy0=camShake&&!mode?cos(clock*43)*camShake*.6:0;
+ look.set(camX+sx0,.72+camY+sy0,-camZ);
+ let k=zoom*(carrying&&!mode?1-chaseDanger*.14:1);
  // Shorten the boom when a tree or a building crosses the line of sight.
  for(const [x,z,r,h] of blockers){
   const dx=x-camX,dz=z+camZ,t=-dx*sin(yaw)+dz*cos(yaw);
-  if(t<=.1||t>zoom+r+.2||Math.abs(dx*cos(yaw)+dz*sin(yaw))>=r+.18||look.y+t*Math.tan(pitch)>h+.4)continue;
+  if(t<=.1||t>k+r+.2||Math.abs(dx*cos(yaw)+dz*sin(yaw))>=r+.18||look.y+t*Math.tan(pitch)>h+.4)continue;
   const near=t-Math.sqrt(Math.max(0,(r+.18)**2-(dx*cos(yaw)+dz*sin(yaw))**2));
-  k=Math.min(k,Math.max(2.55,near/cos(pitch)-.1))
+  k=Math.min(k,Math.max(3.2,near/cos(pitch)-.1))
  }
  const head=cos(pitch)*k;
  eye.set(look.x-sin(yaw)*head,look.y+sin(pitch)*k,look.z+cos(yaw)*head);
  const t=.085*Math.tan(.49)*Math.max(1,1.35*H/W),r=t*W/H;
- vp.makePerspective(-r,r,1.15*t,-.85*t,.085,103).multiply(view(eye,look));inv.copy(vp).invert();
- const center=new V(0,0,-D()*.5);
- lightVP.makeOrthographic(-22,22,22,-22,.2,92).multiply(view(center.clone().add(new V(-23.2,40,16.8)),center))
+ vp.makePerspective(-r,r,1.15*t,-.85*t,.085,185).multiply(view(eye,look));inv.copy(vp).invert();
+ const center=new V(Math.round(P.x),0,-Math.round(P.z));
+ lightVP.makeOrthographic(-34,34,34,-34,.5,115).multiply(view(center.clone().add(new V(-28,48,20)),center))
 }
 function project(x,z,y=0){
  const p=new V(x,y+heightAt(z),-z),v=p.clone().applyMatrix4(vp);
@@ -143,20 +160,18 @@ function project(x,z,y=0){
 function ground(x,y){
  const a=new V(2*x/W-1,1-2*y/H,.8).applyMatrix4(inv).sub(eye);
  if(a.y>=-.0001)return null;
- let hit=eye.clone().addScaledVector(a,-eye.y/a.y);
- for(let n=0;n<5;n++)hit.copy(eye).addScaledVector(a,(heightAt(-hit.z)-eye.y)/a.y);
- return hit
+ return eye.clone().addScaledVector(a,-eye.y/a.y)
 }
 let queue=[];
-function submit(g,m=I,tint=[1,1,1],cast=true){queue.push({g,m,tint,cast})}
+function submit(g,m=I,tint=[1,1,1],cast=true,occlude=false){queue.push({g,m,tint,cast,occlude})}
 function drawQueue(pass,projection){
  gl.useProgram(pass.p);let u=pass.u;gl.uniformMatrix4fv(u.vp,false,projection.elements);
  if(pass===scene){gl.uniformMatrix4fv(u.sun,false,lightVP.elements);gl.uniform3f(u.eye,eye.x,eye.y,eye.z);gl.uniform3fv(u.fog,skyTint);gl.bindTexture(gl.TEXTURE_2D,depthTex);gl.uniform1i(u.tex,0)}
  gl.enableVertexAttribArray(0);for(let i=1;i<3;i++)if(pass===scene)gl.enableVertexAttribArray(i);else gl.disableVertexAttribArray(i);
- for(let {g,m,tint,cast} of queue){
+ for(let {g,m,tint,cast,occlude} of queue){
   if(!cast&&pass===shadow)continue;
   gl.bindBuffer(gl.ARRAY_BUFFER,g.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,36,0);
-  if(pass===scene){gl.vertexAttribPointer(1,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,36,24);gl.uniform3fv(u.tint,tint);gl.uniform1f(u.bias,g===landscape?eye.distanceTo(look):0);gl.uniform2f(u.sz,canvas.width,canvas.height)}
+  if(pass===scene){gl.vertexAttribPointer(1,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,36,24);gl.uniform3fv(u.tint,tint);gl.uniform1f(u.bias,occlude?eye.distanceTo(look):0);gl.uniform2f(u.sz,canvas.width,canvas.height)}
   gl.uniformMatrix4fv(u.m,false,m.elements);gl.drawArrays(gl.TRIANGLES,0,g.count);draws++;tris+=g.count/3
  }
 }
@@ -166,11 +181,12 @@ function screen(p){
  if(p===layer){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,hudTex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ui);gl.uniform1i(p.u.tex,0)
- }else{gl.uniform3fv(p.u.sky,rgb(pal[0]));gl.uniform3fv(p.u.fog,skyTint);gl.uniform1f(p.u.pitch,pitch)}
+ }else{gl.uniform3fv(p.u.sky,skyCol);gl.uniform3fv(p.u.fog,skyTint);gl.uniform1f(p.u.pitch,pitch)}
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disable(gl.BLEND)
 }
 function worldFrame(dt){
- if(worldKey!==S.world+':'+S.land)makeWorld();
+ ensureWorldMeshes();
+ blendAtmosphere();
  camera(dt);queue=[];draws=2;tris=4;compose();
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,1024,1024);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);drawQueue(shadow,lightVP);

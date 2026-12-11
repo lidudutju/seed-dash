@@ -5,17 +5,22 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
 (function() {
   const canvas = wx.createCanvas(), ui = wx.createCanvas(), c = ui.getContext("2d"), PI = Math.PI, TAU = 2 * PI, sin = Math.sin, cos = Math.cos, clamp = (x, a, b) => Math.max(a, Math.min(x, b)), mix = (a, b, t) => a + (b - a) * t, ink = "#253d36", white = "#fffdf1", gold = "#ffcf42", green = "#24624b", key = "seed.dash.v1";
   let W, H, scale, top, safe, ratio, buttons = [], joy = null, actId = null, held = !1, keys = {}, dest = null, mode = "", clock = 0, tick = 0, saveT = 0, fx = [], message = "", msgT = 0, flash = 0, ac, beat = 0, note = 0, dtAvg = 0.017, active = !0;
-  const worlds = ["风车牧场", "落日沙原", "糖霜雪岭", "翡翠雨林", "椰风海湾", "火山花圃", "棉花糖谷", "月晶洞穴", "星环基地", "南瓜夜园", "珊瑚王国", "云端花城", "龙息秘境"], palettes = [["#83d8ff", "#8ed35b", "#6aba4b", "#3d9854", "#b2e667", "#ffe09c"], ["#ffbc77", "#efba6e", "#d69859", "#619256", "#b8ca6c", "#ffe1a1"], ["#8abdea", "#e6f7ff", "#b7deef", "#439997", "#bcf6e9", "#fffce3"], ["#59cfc4", "#71c264", "#47a068", "#17766b", "#bde75d", "#eaca8e"], ["#77dfff", "#b6e078", "#86cc74", "#39987c", "#c3ee7c", "#ffe5a3"], ["#f99161", "#ba6954", "#925054", "#753b59", "#ffb655", "#f5a254"], ["#ecaeed", "#ffbbca", "#ea90b5", "#a25093", "#fff5ae", "#ffe7bb"], ["#848ae0", "#ac9bdf", "#8473bf", "#5d56a0", "#77f0e6", "#dcc7fa"], ["#40568c", "#8597c2", "#687cab", "#475581", "#a0ecfd", "#d4d8f5"], ["#685c99", "#9b86aa", "#74648f", "#584173", "#ffae48", "#e0adb3"], ["#4cafce", "#65cdbb", "#46a9ac", "#168d99", "#ffaba2", "#fce6c0"], ["#9bc9ff", "#b9e3b4", "#91cbac", "#5aa5a1", "#fff3a6", "#fff4c8"], ["#fa9471", "#d49488", "#af6882", "#804875", "#ffcc50", "#ffdb99"]], crops = ["小番茄", "蓝莓铃", "阳光葵", "星星果", "皇冠莓", "星穹莲"], rarity = ["普通", "稀有", "史诗", "传说", "神话", "至尊"], rarityMult = [1, 3, 10, 35, 120, 450], hues = ["#7bd455", "#3fa9ff", "#b86bff", "#ffb71b", "#ff4d8d", "#3cf5e0"], rarityBg = ["#3f7a38", "#1f65a8", "#6a34a6", "#b36a00", "#a81d55", "#0d8a8a"], rarityBag = ["#f0b35e", "#4ab3ff", "#c278ff", "#ffd038", "#ff4f93", "#5ef5eb"], rarityWeights = [46, 26, 15, 8, 3.8, 1.2], cfg = { speed: 5.8, guard: 4.25, hold: 0.62, grow: 6, jump: 1.13, carry: 0.9 };
-  let nextBagId = 1, S = { cash: 0, speed: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, seen: {}, cleared: {}, stars: 0, sound: !0, delivered: 0, train: 0 };
+  const worlds = ["风车牧场", "落日沙原", "糖霜雪岭", "翡翠雨林", "椰风海湾", "火山花圃", "棉花糖谷", "月晶洞穴", "星环基地", "南瓜夜园", "珊瑚王国", "云端花城", "龙息秘境"], palettes = [["#83d8ff", "#8ed35b", "#6aba4b", "#3d9854", "#b2e667", "#ffe09c"], ["#ffbc77", "#efba6e", "#d69859", "#619256", "#b8ca6c", "#ffe1a1"], ["#8abdea", "#e6f7ff", "#b7deef", "#439997", "#bcf6e9", "#fffce3"], ["#59cfc4", "#71c264", "#47a068", "#17766b", "#bde75d", "#eaca8e"], ["#77dfff", "#b6e078", "#86cc74", "#39987c", "#c3ee7c", "#ffe5a3"], ["#f99161", "#ba6954", "#925054", "#753b59", "#ffb655", "#f5a254"], ["#ecaeed", "#ffbbca", "#ea90b5", "#a25093", "#fff5ae", "#ffe7bb"], ["#848ae0", "#ac9bdf", "#8473bf", "#5d56a0", "#77f0e6", "#dcc7fa"], ["#40568c", "#8597c2", "#687cab", "#475581", "#a0ecfd", "#d4d8f5"], ["#685c99", "#9b86aa", "#74648f", "#584173", "#ffae48", "#e0adb3"], ["#4cafce", "#65cdbb", "#46a9ac", "#168d99", "#ffaba2", "#fce6c0"], ["#9bc9ff", "#b9e3b4", "#91cbac", "#5aa5a1", "#fff3a6", "#fff4c8"], ["#fa9471", "#d49488", "#af6882", "#804875", "#ffcc50", "#ffdb99"]], crops = ["小番茄", "蓝莓铃", "阳光葵", "星星果", "皇冠莓", "星穹莲"], rarity = ["普通", "稀有", "史诗", "传说", "神话", "至尊"], rarityMult = [1, 3, 10, 35, 120, 450], hues = ["#7bd455", "#3fa9ff", "#b86bff", "#ffb71b", "#ff4d8d", "#3cf5e0"], rarityBg = ["#3f7a38", "#1f65a8", "#6a34a6", "#b36a00", "#a81d55", "#0d8a8a"], rarityBag = ["#f0b35e", "#4ab3ff", "#c278ff", "#ffd038", "#ff4f93", "#5ef5eb"], rarityWeights = [46, 26, 15, 8, 3.8, 1.2], cfg = { speed: 7.4, guard: 5.4, hold: 0.62, grow: 6, jump: 1.25, carry: 0.92 }, SAFE_Z = 4, ZONE_LEN = 28, WORLD_HALF_W = 15.5, FENCE_X = 16.2, GATE_HALF_W = 5.8, PLAYER_SCALE = 0.65, zoneStart = (w) => SAFE_Z + w * ZONE_LEN, zoneEnd = (w) => zoneStart(w) + ZONE_LEN, zoneAt = (z) => z < SAFE_Z ? 0 : clamp(Math.floor((z - SAFE_Z) / ZONE_LEN), 0, 12), inHome = () => P.z < SAFE_Z;
+  let nextBagId = 1, S = { cash: 0, speed: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, fields: {}, seen: {}, cleared: {}, stars: 0, sound: !0, delivered: 0, train: 0 };
   try {
     const old = wx.getStorageSync(key);
     if (old) {
       const d = JSON.parse(old);
-      if (Object.assign(S, d), Array.isArray(d.bags) || (S.bags = d.bag !== null && d.bag !== void 0 ? [{ w: d.bag, r: 0 }] : []), delete S.bag, S.bagCap = clamp(S.bagCap || 5, 5, 8), S.field && S.field.w !== S.world && (S.field = null), S.field && Array.isArray(S.field.bags)) for (const b of S.field.bags) nextBagId = Math.max(nextBagId, (b.id || 0) + 1);
+      Object.assign(S, d), Array.isArray(d.bags) || (S.bags = d.bag !== null && d.bag !== void 0 ? [{ w: d.bag, r: 0 }] : []), delete S.bag, S.bagCap = clamp(S.bagCap || 5, 5, 8), S.world = clamp(S.world || 0, 0, 12), (!S.fields || typeof S.fields != "object") && (S.fields = {}), S.field && typeof S.field.w == "number" && Array.isArray(S.field.bags) && !S.fields[S.field.w] && (S.fields[S.field.w] = S.field);
+      for (const k in S.fields) {
+        const f = S.fields[k];
+        if (f && Array.isArray(f.bags)) for (const b of f.bags) nextBagId = Math.max(nextBagId, (b.id || 0) + 1);
+      }
     }
   } catch (e) {
   }
   function save() {
+    S.field = S.fields[S.world] || null;
     try {
       const v = JSON.stringify(S);
       wx.setStorageSync(key, v);
@@ -29,37 +34,46 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
     top = cap ? Math.max(14, (cap.bottom + 4) / scale) : Math.min(Math.max(16, insetTop / scale + 8), H * 0.18), safe = Math.min(Math.max(20, ((info.safeArea && info.safeArea.left || 0) + insetSide) / scale + 8), Math.max(20, (W - 740) / 2));
   }
   resize();
-  const P = { x: 0, z: 0, y: 0, vy: 0, face: 1, step: 0, moving: !1 }, G = { x: 4, z: 14 };
-  let carrying = null, progress = 0, stun = 0, auto = "", guardDelay = 0, holdTarget = "", walkT = 0, shopPage = 0, beltPos = 0, runPhase = 0, mountT = 1, mountFrom = null, camGoal = null, savedCam = null, trainFxT = 0, levelFlash = 0, selectedBag = 0, popups = [], speedPopT = 0, speedPillPulse = 0;
-  const D = () => 12 + S.world * 0.94, sx = () => [1.22, -2, 2, 0, 2.5, -2.5][S.world % 6], speed = () => cfg.speed + (S.speed + S.train) * 0.34 + S.stars * 0.5, spdRate = () => (1 + S.trainer * 0.75) * (1 + S.stars * 0.15) * 0.34 / (3.8 + S.speed * 0.24), bagValue = (w, r, mult = 1) => Math.round((2 + w * 3) * rarityMult[r] * mult), refreshCost = (minR) => minR === 0 ? 0 : [0, 20, 80, 300, 1e3, 3500][minR] * (1 + S.world), landSign = { x: -1.9, z: 0.3 }, portalSign = { x: 4.6, z: 3.4 }, guardSpeed = (w = S.world) => cfg.guard + w * 0.78, landPrice = () => S.land >= 6 ? 0 : (S.land - 2) ** 2 * 35, needSpeed = (i) => cfg.speed + need(i) * 0.34, plot = (i) => ({ x: -3.25 - i % 3 * 2.35, z: 1.45 - Math.floor(i / 3) * 2.5 }), dist = (x, z) => Math.hypot(P.x - x, P.z - z), need = (i) => i * 2, income = () => S.plots.reduce((a, p) => a + (p && p.open ? p.value : 0), 0) * (1 + Object.keys(S.seen).length * 0.03 + S.stars * 0.25), free = () => Array.from({ length: S.land }, (_, i) => i).find((i) => !S.plots[i]), ripe = () => S.plots.findIndex((p) => p && !p.open && p.left <= 0), num = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : Math.floor(n) + "";
+  const P = { x: 0, z: S.world > 0 ? zoneStart(S.world) + 2.2 : -1.2, y: 0, vy: 0, face: 1, step: 0, moving: !1 }, guards = Array.from({ length: 13 }, (_, w) => ({ w, x: [0.5, -2.5, 2.5, 0, 3, -3][w % 6] + 2.5, z: zoneStart(w) + 23.8, state: "patrol", swing: 0, stepT: 0, alertT: 0 })), G = { get x() {
+    return guards[carrying ? carrying.w : S.world].x;
+  }, set x(v) {
+    guards[carrying ? carrying.w : S.world].x = v;
+  }, get z() {
+    return guards[carrying ? carrying.w : S.world].z;
+  }, set z(v) {
+    guards[carrying ? carrying.w : S.world].z = v;
+  } };
+  let carrying = null, progress = 0, stun = 0, auto = "", guardDelay = 0, holdTarget = "", walkT = 0, shopPage = 0, beltPos = 0, runPhase = 0, mountT = 1, mountFrom = null, camGoal = null, savedCam = null, trainFxT = 0, levelFlash = 0, selectedBag = 0, popups = [], speedPopT = 0, speedPillPulse = 0, chaseDanger = 0, camShake = 0, heartbeatT = 0;
+  const D = () => zoneEnd(S.world), sx = (w = S.world) => [0.5, -2.5, 2.5, 0, 3, -3][w % 6], speed = () => cfg.speed + (S.speed + S.train) * 0.45 + S.stars * 0.6, spdRate = () => (1 + S.trainer * 0.75) * (1 + S.stars * 0.15) * 0.45 / (3.8 + S.speed * 0.24), bagValue = (w, r, mult = 1) => Math.round((2 + w * 3) * rarityMult[r] * mult), refreshCost = (minR) => minR === 0 ? 0 : [0, 20, 80, 300, 1e3, 3500][minR] * (1 + S.world), landSign = { x: -3.5, z: 1.5 }, treadmillPos = { x: 5.6, z: 0.4 }, treadmillSign = { x: 8.5, z: 1.5 }, guardSpeed = (w = S.world) => cfg.guard + w * 1.45, recSpeed = (w) => w === 0 ? cfg.speed : guardSpeed(w) + 1.35, trainerPrice = () => 25 * (S.trainer + 1) ** 2, landPrice = () => S.land >= 6 ? 0 : (S.land - 2) ** 2 * 35, need = (i) => i * 2, needSpeed = (i) => cfg.speed + need(i) * 0.45, plot = (i) => ({ x: -6 - i % 3 * 2.85, z: 1.6 - Math.floor(i / 3) * 2.95 }), dist = (x, z) => Math.hypot(P.x - x, P.z - z), income = () => S.plots.reduce((a, p) => a + (p && p.open ? p.value : 0), 0) * (1 + Object.keys(S.seen).length * 0.03 + S.stars * 0.25), free = () => Array.from({ length: S.land }, (_, i) => i).find((i) => !S.plots[i]), ripe = () => S.plots.findIndex((p) => p && !p.open && p.left <= 0), num = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : Math.floor(n) + "";
   function pickTier(from = 0) {
     let ws = rarityWeights.slice(from), tot = ws.reduce((a, b) => a + b, 0), r = Math.random() * tot;
     for (let i = 0; i < ws.length; i++)
       if (r -= ws[i], r <= 0) return from + i;
     return 5;
   }
-  function spawnField(minR = 0) {
-    const end = D(), pts = [
-      { z: end - 3.2, x: confine(route(end - 3.2).x - Math.min(2.8, route(end - 3.2).w - 1.1), end - 3.2) },
-      { z: end - 2.6, x: confine(route(end - 2.6).x + Math.min(2.8, route(end - 2.6).w - 1.1), end - 2.6) },
-      { z: end - 0.6, x: confine(sx(), end - 0.6) },
-      { z: end, x: confine(sx() - 3, end) },
-      { z: end + 0.2, x: confine(sx() + 2.5, end + 0.2) }
+  function spawnField(minR = 0, w = S.world) {
+    const z0 = zoneStart(w), pts = [
+      { x: -4.6, z: z0 + 14.2 },
+      { x: 4.6, z: z0 + 14.8 },
+      { x: 0, z: z0 + 17.5 },
+      { x: -4.2, z: z0 + 20.5 },
+      { x: 4.2, z: z0 + 20.8 }
     ];
     let rolls = [];
     for (let i = 0; i < 5; i++)
       minR === 0 ? rolls.push(pickTier(0)) : i === 4 || minR <= 2 && i === 3 ? rolls.push(pickTier(minR)) : rolls.push(pickTier(minR >= 4 ? 2 : Math.max(0, minR - 2)));
-    rolls.sort((a, b) => a - b), S.field = { w: S.world, bags: pts.map((pt, idx) => ({ id: nextBagId++, x: pt.x, z: pt.z, w: S.world, r: rolls[idx], taken: !1 })) }, save();
+    rolls.sort((a, b) => a - b), S.fields[w] = { w, bags: pts.map((pt, idx) => ({ id: nextBagId++, x: pt.x, z: pt.z, w, r: rolls[idx], taken: !1 })) }, S.field = S.fields[S.world] || null, save();
   }
-  function ensureField() {
-    (!S.field || S.field.w !== S.world || !Array.isArray(S.field.bags) || !S.field.bags.length || S.field.bags.every((b) => b.taken)) && spawnField(0);
+  function ensureField(w = S.world) {
+    const f = S.fields[w];
+    return (!f || f.w !== w || !Array.isArray(f.bags) || !f.bags.length || f.bags.every((b) => b.taken)) && spawnField(0, w), S.fields[w];
   }
-  function fieldBags() {
-    return ensureField(), S.field.bags;
+  function fieldBags(w = S.world) {
+    return ensureField(w).bags;
   }
   function nearBag() {
-    const bs = fieldBags();
-    let best = -1, bd = 1.75;
+    const bs = fieldBags(S.world);
+    let best = -1, bd = 1.65;
     for (let i = 0; i < bs.length; i++) {
       if (bs[i].taken) continue;
       let d = dist(bs[i].x, bs[i].z);
@@ -67,20 +81,20 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
     }
     return best;
   }
-  function bestBag() {
-    const bs = fieldBags();
+  function bestBag(w = S.world) {
+    const bs = fieldBags(w);
     let best = -1;
     for (let i = 0; i < bs.length; i++)
       bs[i].taken || (best < 0 || bs[i].r > bs[best].r || bs[i].r === bs[best].r && dist(bs[i].x, bs[i].z) < dist(bs[best].x, bs[best].z)) && (best = i);
     return best;
   }
-  function seekBag(idx) {
-    const b = fieldBags()[idx];
+  function seekBag(idx, w = S.world) {
+    const b = fieldBags(w)[idx];
     if (!b || b.taken) return;
     let dx = P.x - b.x, dz = P.z - b.z, d = Math.hypot(dx, dz) || 1;
     go(b.x + dx / d * 0.95, Math.min(b.z - 0.35, b.z + dz / d * 0.95), "seek:" + idx);
   }
-  function addPopup(text2, kind = "speed", ox = 0, oy = 0, vx = 0, wx2 = 4.74, wz = 0.83, wy = 1.5) {
+  function addPopup(text2, kind = "speed", ox = 0, oy = 0, vx = 0, wx2 = treadmillPos.x, wz = treadmillPos.z, wy = 1.5) {
     popups.push({ text: text2, kind, ox, oy, vx, wx: wx2, wz, wy, life: kind === "level" ? 1.45 : 1.05, maxLife: kind === "level" ? 1.45 : 1.05 }), popups.length > 24 && popups.shift();
   }
   function sound(f, t = 0.1, v = 0.05, type = "sine", end = f * 1.08) {
@@ -103,17 +117,35 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
   function burst(x, z, col, n = 16) {
     for (let i = 0; i < n; i++) fx.push({ x, z, y: 0.55, vx: Math.random() * 6 - 3, vz: Math.random() * 4 - 2, vy: Math.random() * 5 + 2, life: 0.7, col: i % 3 ? col : white });
   }
-  function reset() {
-    Object.assign(P, { x: 0, z: 0, y: 0, vy: 0, moving: !1 }), first = !0, heading = PI, recenter(), carrying = null, auto = "", dest = null, stun = progress = 0, held = !1, joy = actId = null, keys = {}, mode = "", msgT = 0, savedCam = camGoal = mountFrom = null, mountT = 1, levelFlash = 0, popups = [], speedPopT = 0, speedPillPulse = 0, save();
+  function reset(keepZone = !1) {
+    const w = keepZone ? S.world : 0, spawnZ = w > 0 ? zoneStart(w) - 2.2 : -1.2;
+    Object.assign(P, { x: 0, z: spawnZ, y: 0, vy: 0, moving: !1 }), S.world = zoneAt(spawnZ);
+    for (const g of guards)
+      g.x = sx(g.w) + 2.5, g.z = zoneStart(g.w) + 23.8, g.state = "patrol", g.alertT = 0, g.stepT = 0;
+    first = !0, heading = PI, recenter(), carrying = null, auto = "", dest = null, stun = progress = 0, held = !1, joy = actId = null, keys = {}, mode = "", msgT = 0, savedCam = camGoal = mountFrom = null, mountT = 1, levelFlash = 0, popups = [], speedPopT = 0, speedPillPulse = 0, chaseDanger = 0, camShake = 0, heartbeatT = 0, save();
+  }
+  function teleportHome() {
+    if (carrying) {
+      tell("请先把手中种袋带回安全线");
+      return;
+    }
+    S.world = 0, Object.assign(P, { x: 0, z: -1.2, y: 0, vy: 0, moving: !1 }), heading = PI, dest = null, auto = "", mode = "", recenter(), sound(640, 0.16, 0.04, "sine", 920), tell("已回到安全家园"), save();
+  }
+  function teleportZone(w) {
+    if (carrying) {
+      tell("请先把手中种袋带回安全线");
+      return;
+    }
+    w = clamp(w, 0, 12), S.world = w, ensureField(w), Object.assign(P, { x: 0, z: w === 0 ? -1.2 : zoneStart(w) + 2.2, y: 0, vy: 0, moving: !1 }), heading = PI, dest = null, auto = "", mode = "", recenter(), sound(760, 0.24, 0.06, "triangle", 1180), tell("抵达" + worlds[w] + "！守卫速度 " + guardSpeed(w).toFixed(1) + " m/s", 2.6), save();
   }
   function go(x, z, a = "") {
-    z = clamp(z, -3.65, D() + 4.8), dest = { x: confine(x, z), z }, auto = a;
+    z = clamp(z, -10.2, zoneEnd(12) - 1.5), dest = { x: confine(x, z), z }, auto = a;
   }
   function panel(m) {
     if (m === "shop") {
       if (carrying || stun > 0 || mode === "shop") return;
-      dist(4.8, 1) < 3.2 ? mountFrom = { x: P.x, z: P.z, ry: heading, keep: dist(4.8, 1) >= 1.55 } : (mountFrom = { x: 3.45, z: 0.3, ry: Math.atan2(4.8 - 3.45, -(1 - 0.3)), keep: !1 }, P.x = 3.45, P.z = 0.3), mountT = 0, trainFxT = 0, savedCam || (savedCam = { yaw, pitch, zoom }), camGoal = { yaw: 2.28, pitch: 0.25, zoom: 4.85 }, sound(580, 0.14, 0.045, "sine", 820);
-    } else mode === "shop" && (mountFrom && mountFrom.keep ? (P.x = mountFrom.x, P.z = mountFrom.z) : (P.x = 3.45, P.z = 0.3), P.y = 0.05, P.vy = 4.2, heading = -0.8, mountT = 1, savedCam && (camGoal = savedCam), savedCam = null);
+      dist(treadmillPos.x, treadmillPos.z) < 3.4 ? mountFrom = { x: P.x, z: P.z, ry: heading, keep: dist(treadmillPos.x, treadmillPos.z) >= 1.6 } : (mountFrom = { x: treadmillPos.x - 1.45, z: treadmillPos.z - 0.7, ry: Math.atan2(1.45, 0.7), keep: !1 }, P.x = mountFrom.x, P.z = mountFrom.z), mountT = 0, trainFxT = 0, savedCam || (savedCam = { yaw, pitch, zoom }), camGoal = { yaw: 2.25, pitch: 0.28, zoom: 6.2 }, sound(580, 0.14, 0.045, "sine", 820);
+    } else mode === "shop" && (mountFrom && mountFrom.keep ? (P.x = mountFrom.x, P.z = mountFrom.z) : (P.x = treadmillPos.x - 1.45, P.z = treadmillPos.z - 0.7), P.y = 0.05, P.vy = 4.2, heading = -0.8, mountT = 1, savedCam && (camGoal = savedCam), savedCam = null);
     pan = pinch = null, mode = m, dest = null, auto = "", held = !1, joy = actId = null, keys = {}, progress = 0, msgT = 0, save();
   }
   function jump() {
@@ -122,20 +154,21 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
   function nearPlot() {
     for (let i = 0; i < S.land; i++) {
       let q = plot(i);
-      if (dist(q.x, q.z) < 1.42) return i;
+      if (dist(q.x, q.z) < 1.55) return i;
     }
     return -1;
   }
   function context() {
-    if (carrying) return ["回家", "home"];
+    if (carrying) return ["冲回安全线", "home"];
     let i = nearPlot(), p = S.plots[i];
     if (S.bags.length && free() !== void 0 && p && p.open) return ["去播种", "plant", free()];
     if (i >= 0 && p && p.open) return ["长按卖出", "sell", i];
     if (i >= 0 && p && !p.open && p.left <= 0) return ["开花", "open", i];
     if (i >= 0 && !p && S.bags.length) return ["播种", "plant", i];
-    if (dist(4.8, 1) < 2.35) return ["跑步训练", "train"];
+    if (dist(treadmillSign.x, treadmillSign.z) < 2.2) return ["升级跑步机", "upTrainer"];
+    if (dist(treadmillPos.x, treadmillPos.z) < 2.5) return ["跑步训练", "train"];
     let bi = nearBag();
-    return bi >= 0 ? S.bags.length >= S.bagCap ? ["背包已满", "bagfull"] : ["长按取袋", "steal", bi] : S.land < 6 && nearPlot() < 0 && dist(landSign.x, landSign.z) < 1.35 ? ["扩建田地", "expand"] : S.world < 12 && dist(portalSign.x, portalSign.z) < 1.85 ? [S.cleared[S.world] && S.speed >= need(S.world + 1) ? "前往下园" : "下园标牌", "portal"] : P.z <= 4.5 && S.bags.length && free() !== void 0 ? ["去播种", "plant", free()] : P.z <= 5.5 && ripe() >= 0 ? ["去开花", "open", ripe()] : S.bags.length >= S.bagCap && free() === void 0 ? ["去扩建", "store"] : S.bags.length && free() !== void 0 ? ["去播种", "plant", free()] : ripe() >= 0 ? ["去开花", "open", ripe()] : S.bags.length >= S.bagCap ? ["打开背包", "bagfull"] : ["找种袋", "seek", bestBag()];
+    return bi >= 0 ? S.bags.length >= S.bagCap ? ["背包已满", "bagfull"] : ["长按取袋", "steal", bi] : S.land < 6 && nearPlot() < 0 && dist(landSign.x, landSign.z) < 2.2 ? ["扩建田地", "expand"] : P.z <= SAFE_Z + 0.8 && S.bags.length && free() !== void 0 ? ["去播种", "plant", free()] : P.z <= SAFE_Z + 1.8 && ripe() >= 0 ? ["去开花", "open", ripe()] : S.bags.length >= S.bagCap && free() === void 0 ? ["去扩建", "store"] : S.bags.length && free() !== void 0 ? ["去播种", "plant", free()] : ripe() >= 0 ? ["去开花", "open", ripe()] : S.bags.length >= S.bagCap ? ["打开背包", "bagfull"] : ["找种袋", "seek", bestBag()];
   }
   function planted(i) {
     if (!S.bags.length || S.plots[i]) return;
@@ -162,55 +195,74 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
     }
     return tell("金币不足，扩建还差 " + num(Math.ceil(price - S.cash)) + " 金币"), !1;
   }
-  function enterNextWorld() {
-    if (carrying)
-      return tell("请先把手中种袋带回家"), !1;
-    if (S.world >= 12)
-      return panel("map"), !1;
-    let nw = S.world + 1;
-    return S.cleared[S.world] && S.speed >= need(nw) ? (S.world = nw, S.field = null, shopPage = nw, reset(), sound(760, 0.24, 0.06, "triangle", 1180), tell("抵达" + worlds[nw] + "！守卫速度 " + guardSpeed(nw).toFixed(1) + " m/s", 2.8), !0) : (tell("需先在本园开花，并练到 " + needSpeed(nw).toFixed(1) + " m/s (Lv." + need(nw) + ")", 2.6), !1);
+  function upgradeTrainer() {
+    let cost = trainerPrice();
+    return S.cash >= cost ? (S.cash -= cost, S.trainer++, burst(treadmillPos.x, treadmillPos.z, "#96ef32", 24), addPopup("跑步机 Lv." + (S.trainer + 1) + "!", "level", 0, -24, 0, treadmillSign.x, treadmillSign.z, 1.6), sound(720, 0.2, 0.06, "sine", 1120), tell("跑步机升级至 Lv." + (S.trainer + 1) + "！(速率 ×" + (1 + S.trainer * 0.75).toFixed(2) + ")"), save(), !0) : (tell("金币不足，升级还差 " + num(Math.ceil(cost - S.cash)) + " 金币"), !1);
   }
   function action() {
     if (mode || stun > 0) return;
     let [label2, a, i] = context();
-    if (a === "home" && go(0, 0.15, "home"), a === "seek" && (seekBag(i >= 0 ? i : bestBag()), Math.cos(yaw) < 0.35 && recenter()), (a === "store" || a === "train") && panel("shop"), a === "expand" && upgradeLand(), a === "portal" && enterNextWorld(), a === "bagfull" && (panel("bag"), tell("背包已满，先播种、出售或扩建背包")), a === "plant" || a === "open") {
+    if (a === "home" && go(0, zoneStart(carrying ? carrying.w : 0) - 1.8, "home"), a === "seek" && (seekBag(i >= 0 ? i : bestBag()), Math.cos(yaw) < 0.35 && recenter()), (a === "store" || a === "train") && panel("shop"), a === "expand" && upgradeLand(), a === "upTrainer" && upgradeTrainer(), a === "bagfull" && (panel("bag"), tell("背包已满，先播种、出售或扩建背包")), a === "plant" || a === "open") {
       let q = plot(i);
-      nearPlot() === i ? (a === "plant" ? planted : blossom)(i) : go(q.x + 1.03, q.z - 0.26, a + ":" + i);
+      nearPlot() === i ? (a === "plant" ? planted : blossom)(i) : go(q.x + 1.25, q.z - 0.26, a + ":" + i);
     }
     (a === "steal" || a === "sell") && (held = !0, holdTarget = a + ":" + i, progress = 0);
   }
   function take(idx) {
-    const b = fieldBags()[idx];
-    !b || b.taken || (b.taken = !0, carrying = { w: b.w, r: b.r, id: b.id }, held = !1, progress = 0, dest = null, auto = "", guardDelay = 0.52, burst(P.x, P.z, rarityBag[b.r]), tell("拿到【" + rarity[b.r] + "】种袋！快跑回蓝线内", 1.8), sound(800, 0.25, 0.06, "square", 300), save());
+    const w = S.world, b = fieldBags(w)[idx];
+    if (!b || b.taken) return;
+    b.taken = !0, carrying = { w, r: b.r, id: b.id }, held = !1, progress = 0, dest = null, auto = "", guardDelay = 0.52, chaseDanger = 0.35;
+    const g = guards[w];
+    g.state = "alert", g.alertT = 0.52, g.stepT = 0, burst(P.x, P.z, rarityBag[b.r]), burst(g.x, g.z, "#ff3b2f", 24), tell("警报！" + realms[w][0] + "挥舞武器追来了！快跑过安全线！", 2.2), sound(540, 0.14, 0.07, "sawtooth", 880), sound(260, 0.28, 0.07, "square", 160), save();
   }
   function train(dt) {
-    S.train += dt * (1 + S.trainer * 0.75) * (1 + S.stars * 0.15) / (3.8 + S.speed * 0.24), S.train >= 1 && (S.train -= 1, S.speed++, levelFlash = 1, burst(4.8, 1, gold, 24), addPopup("★ 速度 Lv." + S.speed + "!", "level", 0, -48, 0, 4.74, 0.83, 1.9), tell("训练升级！Lv." + S.speed + " · " + speed().toFixed(2) + " m/s", 2.2), sound(650, 0.22, 0.05, "sine", 1100), save());
+    S.train += dt * (1 + S.trainer * 0.75) * (1 + S.stars * 0.15) / (3.8 + S.speed * 0.24), S.train >= 1 && (S.train -= 1, S.speed++, levelFlash = 1, burst(treadmillPos.x, treadmillPos.z, gold, 24), addPopup("★ 速度 Lv." + S.speed + "!", "level", 0, -48, 0, treadmillPos.x, treadmillPos.z, 1.9), tell("训练升级！Lv." + S.speed + " · " + speed().toFixed(2) + " m/s", 2.2), sound(650, 0.22, 0.05, "sine", 1100), save());
   }
-  function mud() {
-    let arr = [];
-    for (let i = 0; i < Math.min(4, 1 + Math.floor(S.world / 3)); i++) arr.push({ x: i === 0 && S.world === 0 ? 3 : route(4.8 + i * 3.65).x + sin(S.world * 3 + i * 2) * 1.85, z: 4.8 + i * 3.65 });
-    return arr;
-  }
-  function obstacles() {
-    const end = D(), cnt = Math.min(6, 5 + Math.floor(S.world / 5)), arr = [], muds = mud(), offsets = [-3.9, 5, -1.4, 2.2, -3.5, 3.8];
+  function mud(w = S.world) {
+    const z0 = zoneStart(w), arr = [], cnt = Math.min(4, 2 + Math.floor(w / 4));
     for (let i = 0; i < cnt; i++) {
-      let z = 4.35 + (end - 7.9) * (i + 0.3) / cnt, r = route(z), lim = Math.max(1.2, r.w - 1.35), raw = offsets[(i + S.world) % offsets.length], x = confine(r.x + clamp(raw, -lim, lim), z);
-      const bad = (cx, cz) => muds.some((m) => Math.hypot(cx - m.x, cz - m.z) < 2.1) || arr.some((o) => Math.hypot(cx - o.x, cz - o.z) < 2) || Math.hypot(cx - portalSign.x, cz - portalSign.z) < 2;
-      bad(x, z) && (x = confine(r.x - clamp(raw, -lim, lim), z)), !bad(x, z) && arr.push({ x, z, hw: 0.72, hd: 0.48, h: 0.78 });
+      let z = z0 + 5 + i * 2.15, x = sin(w * 3.1 + i * 2.4) * 9.2;
+      Math.abs(x) < 2.2 && z < z0 + 6 && (x = x < 0 ? -3.5 : 3.5), arr.push({ x: clamp(x, -11.5, 11.5), z });
     }
     return arr;
+  }
+  function obstacles(w = S.world) {
+    const z0 = zoneStart(w), cnt = Math.min(8, 6 + Math.floor(w / 4)), arr = [], muds = mud(w), offsets = [-9.5, 8.2, -4.4, 4.8, -10.8, 9.8, -6.2, 6.5];
+    for (let i = 0; i < cnt; i++) {
+      let z = z0 + 4.2 + i * 1.15;
+      i >= cnt - 2 && (z = z0 + 14.5 + (i - (cnt - 2)) * 4.2);
+      let raw = offsets[(i + w) % offsets.length], x = clamp(raw, -13.2, 13.2);
+      i >= cnt - 2 && (x = (i % 2 ? 1 : -1) * (8.8 + (w + i) % 3 * 1.3));
+      const bad = (cx, cz) => Math.abs(cx) < 3.2 && cz < z0 + 5.5 || muds.some((m) => Math.hypot(cx - m.x, cz - m.z) < 2.7) || arr.some((o) => Math.hypot(cx - o.x, cz - o.z) < 2.6);
+      bad(x, z) && (x = -x), !bad(x, z) && arr.push({ x, z, hw: 1.05, hd: 0.68, h: 0.85 });
+    }
+    return arr;
+  }
+  function activeObstacles(z) {
+    const w = zoneAt(z);
+    let arr = obstacles(w);
+    return w > 0 && z - zoneStart(w) < 3 && (arr = arr.concat(obstacles(w - 1))), w < 12 && zoneEnd(w) - z < 3 && (arr = arr.concat(obstacles(w + 1))), arr;
   }
   function update(dt) {
     if (tick++, clock += dt, (!mode || mode === "shop") && (keys.q || keys.r) && (yaw += ((keys.r ? 1 : 0) - (keys.q ? 1 : 0)) * dt * 2.2, camGoal = null), msgT -= dt, flash = Math.max(0, flash - dt * 3), levelFlash = Math.max(0, levelFlash - dt * 1.8), speedPillPulse = Math.max(0, speedPillPulse - dt * 4), mode && !["shop", "atlas", "map", "bag", "refresh"].includes(mode)) return;
     S.cash += income() * dt;
     for (const p of S.plots) p && !p.open && (p.left = Math.max(0, p.left - dt));
-    if (saveT += dt, saveT > 2 && (saveT = 0, save()), !mode && S.sound && ac && (beat -= dt, beat <= 0)) {
-      beat = 0.255;
-      let n2 = [0, 4, 7, 12, 9, 7, 4, 7, 2, 5, 9, 12, 11, 7, 4, 2][note % 16];
-      sound(261.63 * 2 ** (n2 / 12), 0.32, 0.016, "sine", 261.63 * 2 ** (n2 / 12)), note % 4 === 0 && sound(note % 16 < 8 ? 130.8 : 98, 0.55, 0.025, "triangle", note % 16 < 8 ? 130.8 : 98), note++;
+    if (saveT += dt, saveT > 2 && (saveT = 0, save()), !mode && S.sound && ac) {
+      if (carrying) {
+        if (beat -= dt, beat <= 0) {
+          beat = Math.max(0.095, 0.145 - chaseDanger * 0.045);
+          let n2 = [0, 3, 7, 10, 12, 10, 7, 3][note % 8];
+          sound(220 * 2 ** (n2 / 12), 0.14, 0.022, "sawtooth", 215 * 2 ** (n2 / 12)), note % 2 === 0 && sound(110, 0.18, 0.032, "triangle", 98), note++;
+        }
+        heartbeatT -= dt, heartbeatT <= 0 && (heartbeatT = Math.max(0.26, 0.54 - chaseDanger * 0.26), sound(78, 0.09, 0.055 + chaseDanger * 0.03, "sine", 40));
+      } else if (beat -= dt, beat <= 0) {
+        beat = 0.255;
+        let n2 = [0, 4, 7, 12, 9, 7, 4, 7, 2, 5, 9, 12, 11, 7, 4, 2][note % 16];
+        sound(261.63 * 2 ** (n2 / 12), 0.32, 0.016, "sine", 261.63 * 2 ** (n2 / 12)), note % 4 === 0 && sound(note % 16 < 8 ? 130.8 : 98, 0.55, 0.025, "triangle", note % 16 < 8 ? 130.8 : 98), note++;
+      }
     }
     if (mode === "shop") {
-      mountT = Math.min(1, mountT + dt / 0.3), train(dt), beltPos = (beltPos + dt * (2.3 + S.trainer * 0.35 + S.speed * 0.05)) % 2.16, runPhase += dt * (15.5 + Math.min(8, S.speed * 0.25 + S.trainer * 0.7)), trainFxT -= dt, mountT >= 0.85 && trainFxT <= 0 && (trainFxT = 0.11, fx.push({ x: 4.62 + (Math.random() - 0.5) * 0.55, z: 0.48 + (Math.random() - 0.5) * 0.2, y: 0.46, vx: -0.85 + (Math.random() - 0.5) * 0.6, vz: -2.2 + (Math.random() - 0.5) * 0.6, vy: 1.1 + Math.random() * 0.9, life: 0.36, col: "#fff0b3" })), speedPopT -= dt, mountT >= 0.85 && speedPopT <= 0 && (speedPopT = 0.36, speedPillPulse = 1, addPopup("+" + spdRate().toFixed(2) + "/s", "speed", (Math.random() - 0.5) * 150, (Math.random() - 0.5) * 65 - 20, (Math.random() - 0.5) * 26));
+      mountT = Math.min(1, mountT + dt / 0.3), train(dt), beltPos = (beltPos + dt * (2.3 + S.trainer * 0.35 + S.speed * 0.05)) % 2.16, runPhase += dt * (15.5 + Math.min(8, S.speed * 0.25 + S.trainer * 0.7)), trainFxT -= dt, mountT >= 0.85 && trainFxT <= 0 && (trainFxT = 0.11, fx.push({ x: treadmillPos.x - 0.15 + (Math.random() - 0.5) * 0.45, z: treadmillPos.z - 0.35 + (Math.random() - 0.5) * 0.2, y: 0.38, vx: -0.85 + (Math.random() - 0.5) * 0.6, vz: -2.2 + (Math.random() - 0.5) * 0.6, vy: 1.1 + Math.random() * 0.9, life: 0.36, col: "#fff0b3" })), speedPopT -= dt, mountT >= 0.85 && speedPopT <= 0 && (speedPopT = 0.36, speedPillPulse = 1, addPopup("+" + spdRate().toFixed(2) + "/s", "speed", (Math.random() - 0.5) * 150, (Math.random() - 0.5) * 65 - 20, (Math.random() - 0.5) * 26));
       for (let f of fx)
         f.x += dt * f.vx, f.z += dt * f.vz, f.y += dt * f.vy, f.vy -= 14 * dt, f.life -= dt;
       fx = fx.filter((f) => f.life > 0 && f.y > 0);
@@ -229,18 +281,26 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
     else if (dest) {
       x = dest.x - P.x, z = dest.z - P.z;
       let n2 = Math.hypot(x, z);
-      if (n2 < 0.18) {
+      if (n2 < 0.22) {
         let a = auto.split(":");
         dest = null, auto = "", x = z = 0, a[0] === "plant" && planted(+a[1]), a[0] === "open" && blossom(+a[1]), a[0] === "train" && panel("shop");
       } else {
         x /= n2, z /= n2;
         const ux = x, uz = z;
-        for (const o of obstacles()) {
+        for (let w = 1; w < 13; w++) {
+          const zb = zoneStart(w);
+          if ((P.z - zb) * (dest.z - zb) < 0 && Math.abs(P.x) > GATE_HALF_W - 0.9) {
+            const pull = (P.x > 0 ? -1 : 1) * 1.45;
+            x += pull;
+            break;
+          }
+        }
+        for (const o of activeObstacles(P.z)) {
           let dx = o.x - P.x, dz = o.z - P.z, proj = dx * ux + dz * uz;
-          if (proj > 0 && proj < 2.1) {
+          if (proj > 0 && proj < 2.5) {
             let perp = dx * -uz + dz * ux, clr = Math.max(o.hw, o.hd) + 0.68;
             if (Math.abs(perp) < clr) {
-              let side = perp >= 0 ? -1 : 1, push = (clr - Math.abs(perp)) / clr * 1.4;
+              let side = perp >= 0 ? -1 : 1, push = (clr - Math.abs(perp)) / clr * 1.5;
               x += -uz * side * push, z += ux * side * push;
             }
           }
@@ -249,17 +309,25 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
         x /= sn, z /= sn;
       }
     }
+    const obs = activeObstacles(P.z), muds = mud(S.world);
     let n = Math.hypot(x, z), k = speed() * (carrying ? cfg.carry : 1) * dt / Math.max(1, n);
-    mud().some((o) => Math.hypot((P.x - o.x) / 1.48, (P.z - o.z) / 0.87) < 1) && P.y < 0.08 && (k *= 0.38), dest && (k = Math.min(k, dist(dest.x, dest.z))), P.z = clamp(P.z + z * k, -3.65, D() + 4.8), P.x = confine(P.x + x * k, P.z), P.moving = n > 0.05;
-    const pr = 0.38;
-    for (const o of obstacles()) {
-      if (P.y >= o.h - 0.12) continue;
+    !inHome() && muds.some((o) => Math.hypot((P.x - o.x) / 1.65, (P.z - o.z) / 0.95) < 1) && P.y < 0.08 && (k *= 0.38), dest && (k = Math.min(k, dist(dest.x, dest.z)));
+    const prevZ = P.z;
+    if (P.z = clamp(P.z + z * k, -10.5, zoneEnd(12) - 1.5), P.x = confine(P.x + x * k, P.z), P.moving = n > 0.05, P.y < 0.9)
+      for (let w = 1; w < 13; w++) {
+        const zb = zoneStart(w);
+        Math.abs(P.z - zb) < 0.52 && Math.abs(P.x) > GATE_HALF_W - 0.32 && (P.z = prevZ <= zb ? zb - 0.52 : zb + 0.52);
+      }
+    const pr = 0.32;
+    for (const o of obs) {
+      if (P.y >= o.h - 0.1) continue;
       let dx = P.x - o.x, dz = P.z - o.z, ox = o.hw + pr - Math.abs(dx), oz = o.hd + pr - Math.abs(dz);
-      ox > 0 && oz > 0 && (ox < oz ? P.x = confine(o.x + (dx >= 0 ? 1 : -1) * (o.hw + pr), P.z) : (P.z = clamp(o.z + (dz >= 0 ? 1 : -1) * (o.hd + pr), -3.65, D() + 4.8), dest && (P.x = confine(P.x + (dx >= 0 ? 1 : -1) * Math.min(0.28, k * 1.3), P.z))));
+      ox > 0 && oz > 0 && (ox < oz ? P.x = confine(o.x + (dx >= 0 ? 1 : -1) * (o.hw + pr), P.z) : (P.z = clamp(o.z + (dz >= 0 ? 1 : -1) * (o.hd + pr), -10.5, zoneEnd(12) - 1.5), dest && (P.x = confine(P.x + (dx >= 0 ? 1 : -1) * Math.min(0.28, k * 1.3), P.z))));
     }
-    if (P.moving) {
+    const nz = zoneAt(P.z);
+    if (nz !== S.world && (S.world = nz, ensureField(nz), !carrying && !inHome() && (speed() < recSpeed(nz) ? tell("进入【" + worlds[nz] + "】！速度偏慢 (" + speed().toFixed(1) + "/" + recSpeed(nz).toFixed(1) + " m/s)", 2.2) : tell("进入【" + worlds[nz] + "】！", 1.8))), P.moving) {
       const target = Math.atan2(x, -z);
-      heading += Math.atan2(sin(target - heading), cos(target - heading)) * (1 - Math.exp(-dt * 17)), P.step += dt * (12 + S.speed * 0.22), Math.abs(x) > 0.04 && (P.face = x < 0 ? -1 : 1), walkT -= dt, walkT <= 0 && P.y === 0 && (walkT = 0.14, burst(P.x, P.z, "#ffefb7", 1));
+      heading += Math.atan2(sin(target - heading), cos(target - heading)) * (1 - Math.exp(-dt * 17)), P.step += dt * (13 + S.speed * 0.22), Math.abs(x) > 0.04 && (P.face = x < 0 ? -1 : 1), walkT -= dt, walkT <= 0 && P.y === 0 && (walkT = 0.14, burst(P.x, P.z, "#ffefb7", 1));
     }
     if (P.vy -= 21 * dt, P.y = Math.max(0, P.y + P.vy * dt), P.y || (P.vy = 0), held) {
       let [, a, i] = context();
@@ -274,32 +342,55 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
       } else
         held = !1, progress = 0;
     }
-    if (held || (progress = 0), carrying) {
-      if (guardDelay -= dt, P.z <= 2.15) {
+    held || (progress = 0);
+    const gMin = Math.max(0, S.world - 1), gMax = Math.min(12, S.world + 2);
+    for (let w = gMin; w <= gMax; w++) {
+      if (carrying && carrying.w === w) continue;
+      const g = guards[w], px = sx(w) + sin(clock * 0.85 + w * 1.7) * 5.2, pz = zoneStart(w) + 23.5 + cos(clock * 0.7 + w) * 1.1;
+      if (g.state === "return") {
+        let dx = px - g.x, dz = pz - g.z, d = Math.hypot(dx, dz);
+        if (d < 0.4)
+          g.x = px, g.z = pz, g.state = "patrol";
+        else {
+          let v = guardSpeed(w) * 0.8 * dt;
+          g.x += dx / d * Math.min(v, d), g.z += dz / d * Math.min(v, d);
+        }
+      } else
+        g.state = "patrol", g.x = px, g.z = pz;
+    }
+    if (carrying) {
+      const cw = carrying.w, g = guards[cw], safeLine = zoneStart(cw);
+      if (guardDelay -= dt, P.z <= safeLine) {
         let got = carrying;
-        carrying = null, S.bags.push({ w: got.w, r: got.r }), selectedBag = S.bags.length - 1, S.delivered++, dest = null, auto = "", burst(P.x, P.z, hues[got.r], 32), sound(392, 0.32, 0.09, "triangle", 1047), tell("收入背包：【" + rarity[got.r] + "·" + crops[got.r] + "】(" + S.bags.length + "/" + S.bagCap + ")"), fieldBags().every((b) => b.taken) && spawnField(0), save();
-      } else if (guardDelay <= 0) {
-        let dx = P.x - G.x, dz = P.z - G.z, distG = Math.hypot(dx, dz) || 1e-3, ux = dx / distG, uz = dz / distG, vx = ux, vz = uz, v = guardSpeed() * dt;
-        for (const o of obstacles()) {
-          let ox = o.x - G.x, oz = o.z - G.z, proj = ox * ux + oz * uz;
-          if (proj > 0 && proj < 2) {
-            let perp = ox * -uz + oz * ux, clr = Math.max(o.hw, o.hd) + 0.62;
-            if (Math.abs(perp) < clr) {
-              let side = perp >= 0 ? -1 : 1, push = (clr - Math.abs(perp)) / clr * 1.1;
-              vx += -uz * side * push, vz += ux * side * push;
+        carrying = null, g.state = "return", chaseDanger = 0, camShake = 0, S.bags.push({ w: got.w, r: got.r }), selectedBag = S.bags.length - 1, S.delivered++, dest = null, auto = "", burst(P.x, P.z, hues[got.r], 36), sound(392, 0.32, 0.09, "triangle", 1047), tell("惊险脱逃！收入背包：【" + rarity[got.r] + "·" + crops[got.r] + "】(" + S.bags.length + "/" + S.bagCap + ")"), fieldBags(cw).every((b) => b.taken) && spawnField(0, cw), save();
+      } else {
+        let dx = P.x - g.x, dz = P.z - g.z, distG = Math.hypot(dx, dz) || 1e-3;
+        if (guardDelay > 0)
+          g.state = "alert", g.alertT = guardDelay, chaseDanger = 0.35, camShake = 0.04;
+        else {
+          g.state = "chase";
+          let ux = dx / distG, uz = dz / distG, vx = ux, vz = uz, v = guardSpeed(cw) * dt;
+          for (const o of activeObstacles(g.z)) {
+            let ox = o.x - g.x, oz = o.z - g.z, proj = ox * ux + oz * uz;
+            if (proj > 0 && proj < 2.4) {
+              let perp = ox * -uz + oz * ux, clr = Math.max(o.hw, o.hd) + 0.78;
+              if (Math.abs(perp) < clr) {
+                let side = perp >= 0 ? -1 : 1, push = (clr - Math.abs(perp)) / clr * 1.2;
+                vx += -uz * side * push, vz += ux * side * push;
+              }
             }
           }
-        }
-        let vn = Math.hypot(vx, vz) || 1;
-        if (G.z += vz * v / vn, G.x = confine(G.x + vx * v / vn, G.z), distG < 1.06 && P.y < 0.78) {
-          let lostBag = carrying;
-          carrying = null;
-          let fb2 = fieldBags().find((x2) => x2.id === lostBag.id);
-          fb2 && (fb2.taken = !1), stun = 0.46, flash = 1, burst(P.x, P.z, "#ff9164", 27), sound(240, 0.42, 0.08, "triangle", 60), held = !1, dest = null;
+          let vn = Math.hypot(vx, vz) || 1;
+          if (g.z += vz * v / vn, g.x = confine(g.x + vx * v / vn, g.z), distG = Math.hypot(P.x - g.x, P.z - g.z), chaseDanger = clamp(1 - (distG - 1.2) / 16, 0.18, 1), camShake = chaseDanger > 0.28 ? (chaseDanger - 0.28) * 0.24 : 0, g.stepT -= dt, g.stepT <= 0 && (g.stepT = Math.max(0.12, 0.23 - chaseDanger * 0.09), burst(g.x, g.z, chaseDanger > 0.6 ? "#ff5e3a" : "#d99c62", 3)), distG < 1.25 && P.y < 0.85) {
+            let lostBag = carrying;
+            carrying = null, g.state = "return", chaseDanger = 0, camShake = 0;
+            let fb2 = fieldBags(lostBag.w).find((x2) => x2.id === lostBag.id);
+            fb2 && (fb2.taken = !1), stun = 0.46, flash = 1, burst(P.x, P.z, "#ff5138", 32), sound(220, 0.44, 0.09, "triangle", 52), held = !1, dest = null;
+          }
         }
       }
     } else
-      G.x = sx() + 3.6 + sin(clock * 0.8) * 0.9, G.z = D() + 1.65 + cos(clock * 0.8) * 0.65;
+      chaseDanger = 0, camShake = 0;
     for (let f of fx)
       f.x += dt * f.vx, f.z += dt * f.vz, f.y += dt * f.vy, f.vy -= 14 * dt, f.life -= dt;
     fx = fx.filter((f) => f.life > 0 && f.y > 0);
@@ -397,9 +488,9 @@ var MeshKit=(()=>{var Ht=Object.defineProperty;var Te=Object.getOwnPropertyDescr
   const flatVS = "attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}", layer = shader(flatVS, "precision mediump float;varying vec2 uv;uniform sampler2D tex;void main(){gl_FragColor=texture2D(tex,vec2(uv.x,1.-uv.y));}"), backdrop = shader(flatVS, `precision mediump float;varying vec2 uv;uniform vec3 sky,fog;uniform float pitch;
 void main(){float h=clamp((uv.y-.5)*1.12-pitch*.88,0.,1.);gl_FragColor=vec4(mix(fog,sky,smoothstep(-.12,.37,h)),1.);}`), shadow = shader("attribute vec3 a;uniform mat4 vp,m;void main(){gl_Position=vp*m*vec4(a,1.);}", `precision highp float;
 void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`), scene = shader(`attribute vec3 a,normal,color;uniform mat4 vp,m,sun;uniform vec3 eye;
- varying vec3 n,col,sc,dir;void main(){vec4 w=m*vec4(a,1.);dir=eye-w.xyz;n=normalize(mat3(m)*normal);col=color;
+ varying vec3 n,col,sc,dir,wp;void main(){vec4 w=m*vec4(a,1.);wp=w.xyz;dir=eye-w.xyz;n=normalize(mat3(m)*normal);col=color;
  sc=(sun*vec4(w.xyz+n*.028,1.)).xyz*.5+.5;gl_Position=vp*w;}`, `precision highp float;
- varying vec3 n,col,sc,dir;uniform vec3 fog,tint;uniform sampler2D tex;uniform float bias;uniform vec2 sz;
+ varying vec3 n,col,sc,dir,wp;uniform vec3 fog,tint;uniform sampler2D tex;uniform float bias;uniform vec2 sz;
  float lit(vec2 delta){vec2 v=texture2D(tex,sc.xy+delta/1024.).rg;return step(sc.z-.0011,v.x+v.y/255.);}
  void main(){
  if(bias>0.&&length(dir)<bias-.53){
@@ -411,9 +502,16 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
  p=.25*(lit(vec2(-.55,-.55))+lit(vec2(.55,-.55))+lit(vec2(-.55,.55))+lit(vec2(.55,.55)));}
  float rim=pow(1.-max(0.,dot(normalize(dir),N)),3.);
  vec3 base=col*tint;
+ if(N.y>.94&&abs(wp.y)<.09){
+  float fade=1.-smoothstep(14.,42.,length(dir));
+  vec2 cell=fract(wp.xz*.75)-.5;
+  float stud=1.-smoothstep(.20,.27,length(cell));
+  float seam=smoothstep(.45,.495,max(abs(cell.x),abs(cell.y)));
+  base*=1.+fade*(stud*.055-seam*.065);
+ }
  vec3 light=vec3(.62,.66,.74)+N.y*.12+vec3(.34,.305,.228)*d*p;
  vec3 res=base*light+vec3(.052,.058,.06)*rim+vec3(.024,.018,.012)*d;
- gl_FragColor=vec4(mix(res,fog,smoothstep(16.,64.,length(dir))*.91),1.);}`);
+ gl_FragColor=vec4(mix(res,fog,smoothstep(44.,155.,length(dir))*.92),1.);}`);
   function buffer(data) {
     let b = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b), gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.STATIC_DRAW);
@@ -503,10 +601,18 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
   function lathe(profile, color) {
     mesh(new MeshKit.LatheGeometry(profile.map((q) => new V2(...q)), 24), 0, 0, 0, 1, 1, 1, color);
   }
-  let yaw = 0, pitch = S.world ? 0.242 : 0.374, zoom = S.world ? 8.3 : 7.55, heading = PI, pan = null, pinch = null, camX = 0, camZ = 0, first = !0, camY = 0, draws = 0, tris = 0;
-  const vp = new M(), inv = new M(), lightVP = new M(), eye = new V(), look = new V(), skyTint = [0.82, 0.944, 0.985];
+  let yaw = 0, pitch = 0.42, zoom = 11.5, heading = PI, pan = null, pinch = null, camX = 0, camZ = 0, first = !0, camY = 0, draws = 0, tris = 0;
+  const vp = new M(), inv = new M(), lightVP = new M(), eye = new V(), look = new V(), skyTint = [0.82, 0.944, 0.985], skyCol = [0.514, 0.847, 1];
   function view(eye2, target) {
     return new M().lookAt(eye2, target, upAxis).setPosition(eye2).invert();
+  }
+  function blendAtmosphere() {
+    const w = zoneAt(P.z), z0 = zoneStart(w), z1 = zoneEnd(w), fogA = w ? rgb(realms[w][2]) : [0.82, 0.944, 0.985], skyA = rgb(w ? realms[w][3] : palettes[0][0]);
+    let w2 = w, t = 0;
+    w > 0 && P.z - z0 < 6 ? (w2 = w - 1, t = clamp((6 - (P.z - z0)) / 12, 0, 0.5)) : w < 12 && z1 - P.z < 6 && (w2 = w + 1, t = clamp((6 - (z1 - P.z)) / 12, 0, 0.5));
+    const fogB = w2 ? rgb(realms[w2][2]) : [0.82, 0.944, 0.985], skyB = rgb(w2 ? realms[w2][3] : palettes[0][0]);
+    for (let k = 0; k < 3; k++)
+      skyTint[k] = mix(fogA[k], fogB[k], t), skyCol[k] = mix(skyA[k], skyB[k], t);
   }
   function camera(dt) {
     if (camGoal) {
@@ -516,21 +622,23 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     }
     const lag = first ? 1 : 1 - Math.exp(-dt * 16);
     first = !1;
-    const tx = mode === "shop" ? 4.74 : P.x, tz = mode === "shop" ? 0.83 : P.z, ty = mode === "shop" ? -0.08 : heightAt(P.z) + P.y * 0.43, tlag = mode === "shop" ? 1 - Math.exp(-dt * 8) : lag;
-    camX = mix(camX, tx, tlag), camZ = mix(camZ, tz, tlag), camY = mix(camY, ty, tlag), look.set(camX, 1.05 + camY, -camZ);
-    let k = zoom;
+    const tx = mode === "shop" ? treadmillPos.x : P.x, tz = mode === "shop" ? treadmillPos.z : P.z, ty = mode === "shop" ? -0.05 : P.y * 0.35, tlag = mode === "shop" ? 1 - Math.exp(-dt * 8) : lag;
+    camX = mix(camX, tx, tlag), camZ = mix(camZ, tz, tlag), camY = mix(camY, ty, tlag);
+    const sx0 = camShake && !mode ? sin(clock * 37) * camShake : 0, sy0 = camShake && !mode ? cos(clock * 43) * camShake * 0.6 : 0;
+    look.set(camX + sx0, 0.72 + camY + sy0, -camZ);
+    let k = zoom * (carrying && !mode ? 1 - chaseDanger * 0.14 : 1);
     for (const [x, z, r2, h] of blockers) {
       const dx = x - camX, dz = z + camZ, t2 = -dx * sin(yaw) + dz * cos(yaw);
-      if (t2 <= 0.1 || t2 > zoom + r2 + 0.2 || Math.abs(dx * cos(yaw) + dz * sin(yaw)) >= r2 + 0.18 || look.y + t2 * Math.tan(pitch) > h + 0.4) continue;
+      if (t2 <= 0.1 || t2 > k + r2 + 0.2 || Math.abs(dx * cos(yaw) + dz * sin(yaw)) >= r2 + 0.18 || look.y + t2 * Math.tan(pitch) > h + 0.4) continue;
       const near = t2 - Math.sqrt(Math.max(0, (r2 + 0.18) ** 2 - (dx * cos(yaw) + dz * sin(yaw)) ** 2));
-      k = Math.min(k, Math.max(2.55, near / cos(pitch) - 0.1));
+      k = Math.min(k, Math.max(3.2, near / cos(pitch) - 0.1));
     }
     const head2 = cos(pitch) * k;
     eye.set(look.x - sin(yaw) * head2, look.y + sin(pitch) * k, look.z + cos(yaw) * head2);
     const t = 0.085 * Math.tan(0.49) * Math.max(1, 1.35 * H / W), r = t * W / H;
-    vp.makePerspective(-r, r, 1.15 * t, -0.85 * t, 0.085, 103).multiply(view(eye, look)), inv.copy(vp).invert();
-    const center = new V(0, 0, -D() * 0.5);
-    lightVP.makeOrthographic(-22, 22, 22, -22, 0.2, 92).multiply(view(center.clone().add(new V(-23.2, 40, 16.8)), center));
+    vp.makePerspective(-r, r, 1.15 * t, -0.85 * t, 0.085, 185).multiply(view(eye, look)), inv.copy(vp).invert();
+    const center = new V(Math.round(P.x), 0, -Math.round(P.z));
+    lightVP.makeOrthographic(-34, 34, 34, -34, 0.5, 115).multiply(view(center.clone().add(new V(-28, 48, 20)), center));
   }
   function project(x, z, y = 0) {
     const p = new V(x, y + heightAt(z), -z), v = p.clone().applyMatrix4(vp);
@@ -538,31 +646,28 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
   }
   function ground(x, y) {
     const a = new V(2 * x / W - 1, 1 - 2 * y / H, 0.8).applyMatrix4(inv).sub(eye);
-    if (a.y >= -1e-4) return null;
-    let hit2 = eye.clone().addScaledVector(a, -eye.y / a.y);
-    for (let n = 0; n < 5; n++) hit2.copy(eye).addScaledVector(a, (heightAt(-hit2.z) - eye.y) / a.y);
-    return hit2;
+    return a.y >= -1e-4 ? null : eye.clone().addScaledVector(a, -eye.y / a.y);
   }
   let queue = [];
-  function submit(g, m = I, tint = [1, 1, 1], cast = !0) {
-    queue.push({ g, m, tint, cast });
+  function submit(g, m = I, tint = [1, 1, 1], cast = !0, occlude = !1) {
+    queue.push({ g, m, tint, cast, occlude });
   }
   function drawQueue(pass, projection) {
     gl.useProgram(pass.p);
     let u = pass.u;
     gl.uniformMatrix4fv(u.vp, !1, projection.elements), pass === scene && (gl.uniformMatrix4fv(u.sun, !1, lightVP.elements), gl.uniform3f(u.eye, eye.x, eye.y, eye.z), gl.uniform3fv(u.fog, skyTint), gl.bindTexture(gl.TEXTURE_2D, depthTex), gl.uniform1i(u.tex, 0)), gl.enableVertexAttribArray(0);
     for (let i = 1; i < 3; i++) pass === scene ? gl.enableVertexAttribArray(i) : gl.disableVertexAttribArray(i);
-    for (let { g, m, tint, cast } of queue)
-      !cast && pass === shadow || (gl.bindBuffer(gl.ARRAY_BUFFER, g.b), gl.vertexAttribPointer(0, 3, gl.FLOAT, !1, 36, 0), pass === scene && (gl.vertexAttribPointer(1, 3, gl.FLOAT, !1, 36, 12), gl.vertexAttribPointer(2, 3, gl.FLOAT, !1, 36, 24), gl.uniform3fv(u.tint, tint), gl.uniform1f(u.bias, g === landscape ? eye.distanceTo(look) : 0), gl.uniform2f(u.sz, canvas.width, canvas.height)), gl.uniformMatrix4fv(u.m, !1, m.elements), gl.drawArrays(gl.TRIANGLES, 0, g.count), draws++, tris += g.count / 3);
+    for (let { g, m, tint, cast, occlude } of queue)
+      !cast && pass === shadow || (gl.bindBuffer(gl.ARRAY_BUFFER, g.b), gl.vertexAttribPointer(0, 3, gl.FLOAT, !1, 36, 0), pass === scene && (gl.vertexAttribPointer(1, 3, gl.FLOAT, !1, 36, 12), gl.vertexAttribPointer(2, 3, gl.FLOAT, !1, 36, 24), gl.uniform3fv(u.tint, tint), gl.uniform1f(u.bias, occlude ? eye.distanceTo(look) : 0), gl.uniform2f(u.sz, canvas.width, canvas.height)), gl.uniformMatrix4fv(u.m, !1, m.elements), gl.drawArrays(gl.TRIANGLES, 0, g.count), draws++, tris += g.count / 3);
   }
   function screen(p) {
-    gl.useProgram(p.p), gl.disable(gl.DEPTH_TEST), gl.disableVertexAttribArray(1), gl.disableVertexAttribArray(2), gl.enableVertexAttribArray(0), gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer), gl.vertexAttribPointer(0, 2, gl.FLOAT, !1, 0, 0), p === layer ? (gl.enable(gl.BLEND), gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA), gl.bindTexture(gl.TEXTURE_2D, hudTex), gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ui), gl.uniform1i(p.u.tex, 0)) : (gl.uniform3fv(p.u.sky, rgb(pal[0])), gl.uniform3fv(p.u.fog, skyTint), gl.uniform1f(p.u.pitch, pitch)), gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4), gl.disable(gl.BLEND);
+    gl.useProgram(p.p), gl.disable(gl.DEPTH_TEST), gl.disableVertexAttribArray(1), gl.disableVertexAttribArray(2), gl.enableVertexAttribArray(0), gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer), gl.vertexAttribPointer(0, 2, gl.FLOAT, !1, 0, 0), p === layer ? (gl.enable(gl.BLEND), gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA), gl.bindTexture(gl.TEXTURE_2D, hudTex), gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ui), gl.uniform1i(p.u.tex, 0)) : (gl.uniform3fv(p.u.sky, skyCol), gl.uniform3fv(p.u.fog, skyTint), gl.uniform1f(p.u.pitch, pitch)), gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4), gl.disable(gl.BLEND);
   }
   function worldFrame(dt) {
-    worldKey !== S.world + ":" + S.land && makeWorld(), camera(dt), queue = [], draws = 2, tris = 4, compose(), gl.bindFramebuffer(gl.FRAMEBUFFER, fb), gl.viewport(0, 0, 1024, 1024), gl.clearColor(1, 1, 1, 1), gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT), gl.enable(gl.DEPTH_TEST), drawQueue(shadow, lightVP), gl.bindFramebuffer(gl.FRAMEBUFFER, null), gl.viewport(0, 0, canvas.width, canvas.height), gl.clear(gl.DEPTH_BUFFER_BIT), screen(backdrop), gl.enable(gl.DEPTH_TEST), drawQueue(scene, vp);
+    ensureWorldMeshes(), blendAtmosphere(), camera(dt), queue = [], draws = 2, tris = 4, compose(), gl.bindFramebuffer(gl.FRAMEBUFFER, fb), gl.viewport(0, 0, 1024, 1024), gl.clearColor(1, 1, 1, 1), gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT), gl.enable(gl.DEPTH_TEST), drawQueue(shadow, lightVP), gl.bindFramebuffer(gl.FRAMEBUFFER, null), gl.viewport(0, 0, canvas.width, canvas.height), gl.clear(gl.DEPTH_BUFFER_BIT), screen(backdrop), gl.enable(gl.DEPTH_TEST), drawQueue(scene, vp);
   }
   const realms = [
-    ["牧羊犬", "风车与苹果林", "#d4f1ff", "#7ccaed", "#9ad661", "#eaba76", "#8fc857", 0, 0, 0],
+    ["牧羊犬", "风车与苹果林", "#d4f1ff", "#7ccaed", "#8ed35b", "#eaba76", "#8fc857", 0, 0, 0],
     ["金甲蝎", "日落金字塔", "#ffe3a8", "#f5844d", "#efab59", "#ba6539", "#ffdd85", 0.72, -1.7, 8.8],
     ["雪怪", "极光冰堡", "#d2efff", "#679de2", "#edfbff", "#5ab8d6", "#b6eefb", 1.22, 1.25, 6.5],
     ["雨林蛙王", "藤蔓神庙", "#bbefb7", "#47bdbc", "#85c950", "#356f46", "#bfa05f", 0.38, -1.55, 5.9],
@@ -575,18 +680,13 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     ["水母女王", "珍珠珊瑚宫", "#259fc0", "#0e548a", "#5ad8c3", "#1d8d9f", "#ffe3b3", 0.31, 1.7, 7.25],
     ["天马", "云上神殿", "#ffe8d4", "#7dacf7", "#b4e3c5", "#dfa75c", "#fff2d5", 1.44, -1.1, 4.1],
     ["赤焰巨龙", "黑曜龙堡", "#ffae69", "#63284d", "#792d40", "#2b1b34", "#96505c", 1.38, 1.6, 4.7]
-  ], realm = () => realms[S.world];
+  ], realm = (w = S.world) => realms[w];
   function route(z) {
-    const [, , , , , , , rise, bend, width] = realm(), u = clamp((z - 2.65) / (D() - 5.3), 0, 1), t = u * u * (3 - 2 * u), a = sin(t * PI);
-    if (!S.world) return { x: 0, y: 0, w: 9.6 };
-    const bridge = [4, 5, 8, 11, 12].includes(S.world), x = bend * sin(PI * 2 * t) * 0.72 + sx() * t * 0.42, y = rise * t + ([2, 3, 6, 8, 11].includes(S.world) ? 0.48 : 0.18) * a * a, w = 10.1 - (10.1 - width) * Math.min(1, a * (bridge ? 2.15 : 1.45)) + (S.world === 8 ? 0.81 * cos(6 * PI * t) * a : 0);
-    return { x, y, w };
+    return { x: 0, y: 0, w: WORLD_HALF_W };
   }
-  const heightAt = (z) => route(z).y;
-  function confine(x, z) {
-    if (!S.world) return clamp(x, -9.1, 9.1);
-    let r = route(z);
-    return clamp(x, Math.max(-9.1, r.x - r.w + 0.38), Math.min(9.1, r.x + r.w - 0.38));
+  const heightAt = () => 0;
+  function confine(x) {
+    return clamp(x, -WORLD_HALF_W, WORLD_HALF_W);
   }
   function facet(a, b, c2, f) {
     let ab = new V(...b).sub(new V(...a)), ac2 = new V(...c2).sub(new V(...a)), n = ab.cross(ac2).normalize();
@@ -659,72 +759,85 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       mesh(geom("arch" + t, () => new MeshKit.TorusGeometry(1, t, 6, 32)), 0, 0, 0, r, r, r, f);
     });
   }
-  function floatingIsle(x, z, y, k, f, decor) {
-    place(x, z, k, () => {
-      cyl(0, -1.296, 0, 0.38, 2.6, 6.74, "#594c88", 0, 0, 0, 7), cyl(0, 0, 0, 2.62, 0.415, 1, f, 0, 0, 0, 7), decor();
-    }, 0.22, y);
+  function fencePost(x, z, postCol = "#915633", capCol = "#fff1c5") {
+    block(x, 0.54, z, 0.22, 1.08, 0.22, postCol), block(x, 1.12, z, 0.28, 0.12, 0.28, capCol);
   }
-  function seaBed(end, random) {
-    const i = S.world, sky = ["", "#e39759", "#92cbe0", "#238963", "#21bad7", "#ff5017", "#ee83b7", "#372569", "#101632", "#392c53", "#338eb4", "#eed9f3", "#e53d18"][i];
-    if (i !== 8 && i !== 11 && block(0, -1.021, -10, 166, 0.88, 162, sky), i === 4 || i === 5 || i === 12 || i === 10)
-      for (let k = 0; k < 180; k++) block(random() * 64 - 32, -0.56, random() * 56 - 40, 0.3 + random() * 3, 0.034, 0.06 + random() * 0.26, i === 4 ? "#8cfcf1" : i === 10 ? "#4fd2de" : k % 2 ? sunny : "#ffac1b", 0, random() * 0.4);
-    for (let j = 0; j < 24; j++) {
-      let a = j * TAU / 24, x = cos(a) * (29 + random() * 7), z = sin(a) * 30 + end * 0.5, k = 0.67 + random() * 0.75;
-      if (i === 8 || i === 11)
-        j % 2 === 0 && floatingIsle(x, z, random() * 9 - 2, k, i === 8 ? "#9eb4ee" : "#91daab", () => {
-          i === 8 ? crystal(0, 0.15, 0, 1.15, aqua) : (cyl(0, 1.4, 0, 0.36, 2.8, 1, cream), rock(0, 3.1, 0, 1.8, 1.31, 1.67, "#ffc9be"));
-        });
-      else if (i === 4)
-        rock(x, -0.49, -z, 6, 2.25 * k, 6, "#ffdb98"), place(x, z, k, palm, 0, 1.4 * k);
-      else if (i === 2)
-        spike(x, -1, -z, 9, 15 * k, "#76a2c6"), spike(x, 7 * k - 1, -z, 4.92, 8.13 * k, white);
-      else if (i === 1)
-        rock(x, -2, -z, 10, 7 * k, 8, j % 2 ? "#cf6536" : "#f3a542", 0, a, 0.099), cyl(x, 3, -z, 3, 7 * k, 0.58, "#c56636", 0, 0, 0, 6);
-      else if (i === 7)
-        crystal(x, -1, -z, 6 * k, j % 2 ? "#5d47ae" : "#456cba"), spike(x, 11, -z, 2.44, 7, "#473881", PI);
-      else if (i === 6)
-        ball(x, 0, -z, 7, 8 * k, 8, [peach, "#c59bea", "#94e6dc"][j % 3]), ball(x, 4.83 * k, -z, 6, 4 * k, 6, "#ffe6ed");
-      else {
-        let f = ["", "", "", "#247f56", "", "#512939", "", "", "", "#3c2656", "#177792", "", "#481f35"][i];
-        rock(x, -0.69, -z, 8, k * 9, 7, f, 0, a), [5, 12, 9].includes(i) && spike(x, 0, -z, 3.14, 14 * k, f);
-      }
-      if ([1, 2, 3, 4, 6, 11].includes(i) && j % 2 === 0) for (let s = -1; s <= 1; s++) rock(x + s * 2.41, (i === 11 ? 1 : 7) + k * 2 + (s === 0 ? 1 : 0), -z, 3.2, 1.6, 2.8, white);
-    }
-    if (i === 8 || i === 9 || i === 7) {
-      for (let j = 0; j < 160; j++) {
-        let a = random() * TAU, r = 24 + random() * 16;
-        rock(r * cos(a), random() * 29 - 3, r * sin(a) - 7, 0.078, 0.094, 0.081, j % 3 ? white : gold);
-      }
-      i === 8 && (ball(-10, 6, -end - 10, 4.9, 4.9, 4.9, "#f5ac71"), group(mat(-10, 6, -end - 10, 0, 0.21, 0.37), () => {
-        ring(0, 0, 0, 7, 0.065, "#ffda8b"), ring(0, 0.13, 0, 6.12, 0.042, "#f77495");
-      })), i === 9 && ball(-8.7, 6.4, -end - 9, 3.35, 3.35, 3.35, "#ffe69a");
-    }
+  function fenceRail(x1, z1, x2, z2, col = "#a8663a") {
+    const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+    if (len < 0.05) return;
+    const ry = Math.atan2(dx, dz);
+    group(mat((x1 + x2) * 0.5, 0, (z1 + z2) * 0.5, ry), () => {
+      block(0, 0.36, 0, 0.11, 0.15, len, col), block(0, 0.78, 0, 0.11, 0.15, len, col);
+    });
   }
-  function drawTrail(end, random) {
-    const i = S.world, [, , fog, sky, groundCol, border, road] = realm(), bridge = [4, 5, 8, 11, 12].includes(i);
-    for (let z = -6; z < end + 6; z += 0.5) {
-      let a = route(z), b = route(z + 0.5), inside = z >= 3 && z < end - 2.5;
-      const strip = (l, r, l2, r2, h, col) => panel3([l, a.y + h, -z], [r, a.y + h, -z], [r2, b.y + h, -z - 0.5], [l2, b.y + h, -z - 0.5], col);
-      let edge = bridge && inside ? border : groundCol, ra = inside ? Math.min(a.w - 0.38, i === 2 ? 3.12 : i === 3 ? 1.93 : i === 10 ? 2.95 : 2.55) : 2.36;
-      strip(a.x - a.w, a.x + a.w, b.x - b.w, b.x + b.w, 0, edge);
-      let f = road;
-      i === 4 && (f = Math.floor(z * 2) % 2 ? "#d48d48" : "#f4bb76"), i === 6 && (f = ["#fff6ce", "#ffbad4", "#ccfcf0"][Math.abs(Math.floor(z / 1.5)) % 3]), i === 8 && (f = Math.floor(z) % 2 ? "#536794" : "#6377a4"), i === 11 && (f = Math.floor(z * 2) % 4 ? "#fff2da" : "#f3cf99"), (i === 12 || i === 5 || i === 7) && (f = Math.floor(z * 2) % 3 ? road : rgb(road).map((v) => v * 0.79)), strip(a.x - ra, a.x + ra, b.x - ra, b.x + ra, 0.016, f);
+  function buildZone(w) {
+    return zoneBlockers[w] = [], batch(() => {
+      let seed = 999 + w;
+      const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296, z0 = zoneStart(w), z1 = zoneEnd(w), midZ = (z0 + z1) * 0.5, [, , , , groundCol, border, road] = realm(w), gAlt = rgb(groundCol).map((v) => v * 0.955);
+      block(0, -0.12, -midZ, 32.8, 0.24, ZONE_LEN, groundCol);
+      for (let k = 0; k < 8; k += 2) block(0, 2e-3, -(z0 + (k + 0.5) * (ZONE_LEN / 8)), 32.76, 6e-3, ZONE_LEN / 8, gAlt);
+      block(0, 8e-3, -midZ, 7.2, 0.016, ZONE_LEN, road);
+      for (let j of [-1, 1])
+        block(j * 3.68, 0.012, -midZ, 0.16, 0.018, ZONE_LEN, w === 8 ? aqua : w === 11 ? gold : border), block(j * 16.45, -0.55, -midZ, 0.4, 1.1, ZONE_LEN, border);
+      const step = 2.8;
       for (let j of [-1, 1]) {
-        let x = a.x + j * a.w, xx = b.x + j * b.w;
-        panel3([x, a.y, -z], [xx, b.y, -z - 0.5], [xx, b.y - 1.5, -z - 0.5], [x, a.y - 1.5, -z], border), strip(a.x + j * ra, a.x + j * (ra + 0.095), b.x + j * ra, b.x + j * (ra + 0.095), 0.024, i === 8 ? aqua : i === 11 ? gold : border), inside && bridge && (strip(x, x - j * 0.191, xx, xx - j * 0.191, 0.034, [5, 12].includes(i) ? lava : i === 8 ? aqua : gold), z % 2 === 1 && (cyl(x, a.y + 0.342, -z, 0.137, 0.708, 0.89, border), rock(x, a.y + 0.749, -z, 0.168, 0.166, 0.166, i === 8 ? aqua : gold))), inside && i === 8 && z % 3 === 0 && block(a.x + j * 1.72, a.y + 0.05, -z, 0.83, 0.045, 0.132, aqua, 0, j * 0.55), inside && [1, 3, 9, 10].includes(i) && rock(a.x + j * random() * 2.2, a.y + 0.017, -z, 0.099 + random() * 0.133, 0.025, 0.12, i === 9 ? "#ee9233" : cream);
+        const fx2 = j * FENCE_X;
+        for (let z = z0; z < z1 - 0.1; z += step)
+          fencePost(fx2, -z, "#8c512f", w === 2 ? ice : "#fff0c4"), fenceRail(fx2, -z, fx2, -Math.min(z1, z + step), "#a8663a");
       }
-    }
-    if (block(0, 6e-3, 0, 19.9, 0.028, 2, road), i === 8 || i === 11) for (let j of [-1, 1])
-      floatingIsle(8 * j, 6.45, 1.1, 1.05, i === 11 ? "#bce9a2" : "#8994bb", () => {
-        i === 8 ? crystal(0, 0.22, 0, 1.14, aqua) : pine();
-      }), floatingIsle(12 * j, end - 4, -0.32, 1.53, road, () => {
-        crystal(0, 0.2, 0, 1.15, i === 8 ? "#b988ff" : gold);
-      });
+      if (w >= 1) {
+        for (let i = -5; i < 6; i++) block(i + 0.5, 0.028, -z0, 1, 0.034, 0.32, "#13e4f2"), block(i + 0.5, 0.046, -z0, 0.7, 0.014, 0.09, "#c5ffff");
+        for (let j of [-1, 1]) {
+          for (let k = 0; k <= 6; k++) {
+            const px = j * (GATE_HALF_W + k * (FENCE_X - GATE_HALF_W) / 6);
+            fencePost(px, -z0, "#7c4627", "#fff0c4");
+          }
+          fenceRail(j * GATE_HALF_W, -z0, j * FENCE_X, -z0, "#9e5d34"), block(j * 5.95, 2.3, -z0, 0.56, 4.6, 0.56, "#7c4627"), block(j * 5.95, 4.72, -z0, 0.76, 0.28, 0.76, w === 8 ? aqua : w === 5 || w === 12 ? lava : gold);
+        }
+        block(0, 3.65, -z0, 7.5, 1.6, 0.24, "#6b3e1f"), block(0, 3.65, -z0, 7.1, 1.28, 0.28, "#c98c4b"), block(0, 4.52, -z0, 12.4, 0.22, 0.36, "#8d522c");
+      }
+      const pz0 = z0 + 13, pz1 = z0 + 22.2, pmid = (pz0 + pz1) * 0.5;
+      block(0, 0.035, -pmid, 13.6, 0.07, 9.2, "#6f3e22"), block(0, 0.072, -pmid, 12.6, 0.03, 8.2, "#854b29");
+      for (let j of [-1, 1]) {
+        block(j * 6.65, 0.14, -pmid, 0.34, 0.28, 9.2, "#9b5b34");
+        for (let k = 0; k < 7; k++) {
+          const bz = pz0 + k * 1.52;
+          rock(j * 6.65, 0.34, -bz, 0.38, 0.34, 0.38, k % 2 ? "#44a348" : "#72c949");
+        }
+      }
+      for (let k = -5; k <= 5; k++)
+        Math.abs(k) >= 2 && rock(k * 1.12, 0.32, -pz0, 0.38, 0.32, 0.38, k % 2 ? "#44a348" : "#72c949"), rock(k * 1.18, 0.32, -pz1, 0.38, 0.32, 0.38, k % 2 ? "#44a348" : "#72c949");
+      for (const m of mud(w)) {
+        ball(m.x, 0.018, -m.z, 1.68, 0.06, 0.98, "#7c391d"), ball(m.x, 0.052, -m.z, 1.38, 0.045, 0.76, "#a35526");
+        for (let j = 0; j < 5; j++) rock(m.x + sin(j * 2) * 0.95, 0.09, -m.z + cos(j) * 0.42, 0.1, 0.04, 0.09, "#d48a52");
+      }
+      const obsMain = ["#d69b49", "#cf8d4c", "#96e3ff", "#4b8255", "#b87a46", "#54364a", "#f29bb8", "#6f5bb3", "#6678ad", "#6e4d82", "#46b3bd", "#e6d5b8", "#5c2c3f"][w], obsTrim = ["#8a522c", "#8f5327", "#e6fbff", "#2c5736", "#784826", "#ff6d29", "#fff0c4", "#9beeff", "#42fff6", "#ff942e", "#ffe3b3", "#fff7e0", "#ff5c14"][w];
+      for (const o of obstacles(w))
+        group(mat(o.x, 0, -o.z), () => {
+          soft(0, o.h * 0.5, 0, o.hw * 2, o.h, o.hd * 2, obsMain);
+          for (let j of [-1, 1]) block(j * (o.hw * 0.52), o.h * 0.5, 0, 0.13, o.h + 0.05, o.hd * 2 + 0.06, obsTrim);
+          block(0, o.h - 0.06, 0, o.hw * 2 + 0.08, 0.11, o.hd * 2 + 0.08, obsTrim);
+        });
+      for (let k = 0; k < 36; k++) {
+        const side = k % 2 ? 1 : -1, gx = side * (4.6 + random() * 10.5), gz = z0 + 1.8 + random() * (ZONE_LEN - 3.6);
+        if (!(Math.abs(gx) < 7.5 && gz > pz0 - 1 && gz < pz1 + 1))
+          if (w === 1 || w === 4) rock(gx, 0.08, -gz, 0.26 + random() * 0.2, 0.14, 0.22, w === 1 ? "#d98b44" : "#f3c978");
+          else if (w === 2 || w === 7 || w === 8) crystal(gx, 0, -gz, 0.28 + random() * 0.15, w === 8 ? aqua : w === 7 ? "#a078ff" : ice, (random() - 0.5) * 0.25);
+          else if (w === 9) pumpkin(gx, 0, -gz, 0.45);
+          else {
+            for (let u of [-1, 1]) rock(gx + 0.08 * u, 0.12, -gz, 0.06, 0.16, 0.05, k % 2 ? groundCol : "#4fa83c", 0, 0, -u * 0.4);
+            k % 3 === 0 && rock(gx, 0.26, -gz, 0.11, 0.1, 0.09, [cream, "#ff9b38", "#ff7093"][k % 3]);
+          }
+      }
+      buildZoneLandmarks(w, random);
+    });
   }
-  function landmarks(end, random) {
-    const i = S.world, h = heightAt(end), back = end + 8, sides = [-1, 1], ocean = "#247ea7", moss = "#588349", sand = "#e9913e", purple = "#824eae";
-    function at2(x, z, k, fn, y = h, a = 0, r = 1.1) {
-      place(x, z, k, fn, a, y), blockers.push([x, -z, r * k, y + 4.2 * k]);
+  const zoneBlockers = Array.from({ length: 13 }, () => []);
+  let wheelM = mat(24.5, 0, -18, -0.45);
+  function buildZoneLandmarks(w, random) {
+    const z0 = zoneStart(w), z1 = zoneEnd(w), midZ = (z0 + z1) * 0.5, sides = [-1, 1], ocean = "#247ea7", moss = "#588349", sand = "#e9913e", purple = "#824eae";
+    function at2(x, z, k, fn, y = 0, a = 0, r = 1.1) {
+      place(x, z, k, fn, a, y), zoneBlockers[w].push([x, -z, r * k, y + 4.2 * k]);
     }
     function pillar(f, trim) {
       cyl(0, 2.3, 0, 0.48, 4.6, 0.84, f, 0, 0, 0, 9);
@@ -734,154 +847,198 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       cyl(0, 2.15, 0, 1.31, 4.3, 0.94, f, 0, 0, 0, 9);
       for (let y of [0.37, 3.9, 4.44]) cyl(0, y, 0, 1.46, 0.31, 1, roof);
       if (radial(6, () => {
-        block(0, 2.57, 1.23, 0.4, 1.37, 0.17, i === 12 ? lava : ocean), block(0, 2.84, 1.328, 0.39, 0.08, 0.08, gold);
-      }), i === 10)
+        block(0, 2.57, 1.23, 0.4, 1.37, 0.17, w === 12 ? lava : ocean), block(0, 2.84, 1.328, 0.39, 0.08, 0.08, gold);
+      }), w === 10)
         ball(0, 5.29, 0, 1.57, 1.54, 1.57, roof), spike(0, 6.1, 0, 0.97, 1.48, gold), ball(0, 7.6, 0, 0.37, 0.37, 0.37, white);
       else {
-        if (spike(0, 4.45, 0, 1.66, 3.65, roof), ball(0, 8.08, 0, 0.237, 0.237, 0.237, gold), i === 6) for (let y = 0; y < 3; y++) ring(0, 5 + y, 0, 1.39 - 0.43 * y, 0.12, cream);
-        if (i === 12) for (let j of sides) spike(j * 1.27, 4.12, 0, 0.36, 2.3, black, -j * 0.26);
+        if (spike(0, 4.45, 0, 1.66, 3.65, roof), ball(0, 8.08, 0, 0.237, 0.237, 0.237, gold), w === 6) for (let y = 0; y < 3; y++) ring(0, 5 + y, 0, 1.39 - 0.43 * y, 0.12, cream);
+        if (w === 12) for (let j of sides) spike(j * 1.27, 4.12, 0, 0.36, 2.3, black, -j * 0.26);
       }
     }
-    if ([2, 6, 10, 12].includes(i)) {
-      let [f, roof, trim] = { 2: [ice, "#4174d5", white], 6: ["#e99461", berry, "#fff9e8"], 10: ["#ffcfab", "#e966a8", aqua], 12: ["#423047", "#201831", lava] }[i];
-      at2(0, back, 1, () => {
+    const side = w % 2 ? -1 : 1, lx = side * 24.5, lz = midZ + 2, rot = -side * 0.36;
+    if (w === 0)
+      wheelM = mat(lx, 0, -lz, rot), group(wheelM, () => {
+        cyl(0, 2.99, 0, 2.123, 5.98, 0.64, "#fff4cd", 0, 0, 0, 16), cyl(0, 6.95, 0, 1.91, 2.32, 0.039, "#df4227", 0, 0, 0, 16);
+        for (let h of [0.32, 3.65, 5.73]) cyl(0, h, 0, 2.21 - h * 0.128, 0.186, 1, "#bd6a33", 0, 0, 0, 16);
+        soft(0, 1, 2.022, 1.21, 2.17, 0.33, "#663729"), block(0, 3.02, 1.761, 0.7, 0.82, 0.116, "#49829c");
+      }), zoneBlockers[w].push([lx, -lz, 2.3, 7.6]);
+    else if (w === 1)
+      for (let j of sides) at2(j * 25, lz + (j < 0 ? -3 : 4), j < 0 ? 1.35 : 0.95, () => {
+        for (let l = 0; l < 11; l++) {
+          let bw = 11 - l;
+          block(0, l * 0.55, 0, bw, 0.59, bw, l > 8 ? sunny : l % 2 ? sand : "#ffc462");
+        }
+        block(0, 1, 5.2, 1.9, 2.5, 1.1, cocoa), block(0, 2.3, 5.4, 2.8, 0.36, 0.6, gold);
+      }, 0, -j * 0.3, 4);
+    else if ([2, 6, 10, 12].includes(w)) {
+      let [f, roof, trim] = { 2: [ice, "#4174d5", white], 6: ["#e99461", berry, "#fff9e8"], 10: ["#ffcfab", "#e966a8", aqua], 12: ["#423047", "#201831", lava] }[w];
+      const cx = w === 12 ? 0 : lx, cz = w === 12 ? z1 + 12 : lz, crot = w === 12 ? 0 : rot;
+      at2(cx, cz, w === 12 ? 1.25 : 0.85, () => {
         block(0, 1.81, 0, 12, 4.45, 3, f), block(0, 4, 0, 12.7, 0.4, 3.46, trim);
         for (let n = -5; n <= 5; n++)
-          block(n, 4.47, 0, 0.62, 0.76, 3.15, f), i === 6 && ball(n, 3.84, 1.52, 0.64, 0.47 + 0.33 * cos(n * 2), 0.37, cream);
+          block(n, 4.47, 0, 0.62, 0.76, 3.15, f), w === 6 && ball(n, 3.84, 1.52, 0.64, 0.47 + 0.33 * cos(n * 2), 0.37, cream);
         block(0, 1.23, 1.59, 3.34, 2.5, 0.32, night), ball(0, 2.38, 1.6, 1.68, 1.56, 0.24, night);
         for (let j of sides) {
           block(j * 1.77, 1.23, 1.82, 0.25, 2.5, 0.24, trim);
-          for (let n = 0; n < 4; n++) block(j * (2.5 + n * 0.84), 2.06, 1.58, 0.34, 1.73, 0.21, i === 12 ? lava : ocean);
+          for (let n = 0; n < 4; n++) block(j * (2.5 + n * 0.84), 2.06, 1.58, 0.34, 1.73, 0.21, w === 12 ? lava : ocean);
         }
-      }, h, 0, 2), arch(0, back - 1.79, h + 2.43, 1.71, trim, 0.092);
-      for (let n = -2; n <= 2; n++) at2(n * 3.5, back + 1.2 - Math.abs(n) * 1.24, Math.abs(n) === 1 ? 0.82 : n ? 1.14 : 1.48, () => spire(f, roof), h, 0, 1.4);
-      if (i === 12) for (let j of sides) at2(j * 4.74, end + 3.8, 1, () => {
+      }, 0, crot, 2);
+      for (let n = -1; n <= 1; n++) {
+        const sx0 = cx + Math.cos(crot) * n * 3.6, sz0 = cz - Math.sin(crot) * n * 3.6;
+        at2(sx0, sz0, n ? 1 : 1.3, () => spire(f, roof), 0, crot, 1.3);
+      }
+      if (w === 12) for (let j of sides) at2(j * 5.5, z1 + 4, 1, () => {
         cyl(0, 3, 0, 0.091, 6, 1, gold), block(-0.7 * j, 4.7, 0, 1.31, 2.28, 0.13, scarlet), block(-0.7 * j, 4.69, 0.083, 0.62, 0.62, 0.083, gold, 0, 0, PI / 4);
       });
-    }
-    if (i === 1) {
-      for (let n = -1; n <= 1; n++) at2(n * 10, back + 4, n ? 0.83 : 1.48, () => {
-        for (let l = 0; l < 12; l++) {
-          let w = 12 - l;
-          block(0, l * 0.55, 0, w, 0.59, w, l > 9 ? sunny : l % 2 ? sand : "#ffc462");
+    } else if (w === 3)
+      at2(lx, lz, 0.9, () => {
+        for (let l = 0; l < 7; l++)
+          block(0, l * 0.64, 0, 15 - l * 1.4, 0.73, 10 - l * 0.91, l % 2 ? moss : "#879453"), block(0, l * 0.64 + 0.28, 0, 15.22 - l * 1.4, 0.14, 10.36 - l * 0.91, lime);
+        for (let l = 0; l < 15; l++) block(0, l * 0.28, 5 - l * 0.244, 3.3, 0.35, 1, "#c79d63");
+        block(0, 5.83, 0, 5.86, 3.51, 4.22, "#52634f"), block(0, 7.7, 0, 7, 0.56, 5, moss);
+        for (let j of sides)
+          block(j * 1.36, 6.31, 2.13, 1.36, 0.47, 0.26, aqua, 0, 0, j * 0.22), block(j * 1.36, 6.83, 2.17, 1.88, 0.39, 0.29, gold, 0, 0, j * 0.22);
+        block(0, 4.83, 2.12, 2.34, 1.64, 0.32, night), spike(0, 7.94, 0, 1.45, 2, gold);
+      }, 0, rot, 4);
+    else if (w === 4)
+      at2(lx, lz, 1.15, () => {
+        for (let n = 0; n < 6; n++) cyl(0, n * 1.04 + 0.52, 0, 1.74 - 0.119 * n, 1.04, 0.918, n % 2 ? scarlet : white);
+        cyl(0, 6.33, 0, 1.64, 0.38, 1, night), cyl(0, 7.21, 0, 1, 1.43, 1, sunny), radial(8, () => block(0, 7.22, 1, 0.086, 1.47, 0.086, night)), spike(0, 7.94, 0, 1.5, 1.3, scarlet);
+      }, -0.2, rot), at2(-lx, lz + 3, 1.25, () => {
+        cyl(0, 0.56, 0, 1.86, 1.27, 1.55, bark, 0, 0, 0, 6), cyl(0, 3.68, 0, 0.097, 6.2, 1, cocoa);
+        for (let n = 0; n < 14; n++) block(-0.061 * n, 6.1 - 0.27 * n, 0, 0.27 + n * 0.22, 0.29, 0.18, n % 4 === 1 ? peach : white);
+        block(0, 6.5, 0, 1.33, 0.59, 0.14, scarlet);
+      }, -0.3, -rot);
+    else if (w === 5)
+      at2(lx, lz, 0.95, () => {
+        cyl(0, 3.8, 0, 7.8, 8, 0.28, "#402538", 0, 0, 0, 11), cyl(0, 7.5, 0, 2.7, 1, 0.79, lava), radial(9, (n) => {
+          beam([0, 7.7, 2.2], [0, 3.8, 5.4], 0.23 + n % 3 * 0.11, lava), beam([0, 3.8, 5.4], [0.6, 0, 8.2], 0.24, sunny);
+        });
+        for (let n = 0; n < 9; n++) rock(sin(n * 7) * 1.5, 8.5 + 0.4 * n, cos(n * 4), 0.85 + n * 0.1, 1.2, 1.4, n < 4 ? "#f67539" : "#70445b");
+      }, -0.2, rot, 5);
+    else if (w === 7)
+      for (let j of sides) at2(j * 22, lz + j * 2, 0.95, () => {
+        arch(0, 0, 3.4, 4.2, purple, 0.09);
+        for (let n = 0; n < 10; n++) {
+          let a = n * PI / 9;
+          crystal(4.6 * cos(a), 3.4 + 4.6 * sin(a), 0, 0.85, n % 2 ? ice : "#b579fa", a - PI / 2);
         }
-        block(0, 1.1, 5.62, 2, 2.88, 1.16, cocoa), block(0, 2.54, 5.9, 2.98, 0.39, 0.66, gold);
-      }, h, 0.16, 5);
-      ball(-8, 6, -back - 6, 3, 3, 3, "#fff097");
-    }
-    if (i === 3 && at2(0, back, 1, () => {
-      for (let l = 0; l < 7; l++)
-        block(0, l * 0.64, 0, 15 - l * 1.4, 0.73, 10 - l * 0.91, l % 2 ? moss : "#879453"), block(0, l * 0.64 + 0.28, 0, 15.22 - l * 1.4, 0.14, 10.36 - l * 0.91, lime);
-      for (let l = 0; l < 15; l++) block(0, l * 0.28, 5 - l * 0.244, 3.3, 0.35, 1, "#c79d63");
-      block(0, 5.83, 0, 5.86, 3.51, 4.22, "#52634f"), block(0, 7.7, 0, 7, 0.56, 5, moss);
-      for (let j of sides) {
-        block(j * 1.36, 6.31, 2.13, 1.36, 0.47, 0.26, aqua, 0, 0, j * 0.22), block(j * 1.36, 6.83, 2.17, 1.88, 0.39, 0.29, gold, 0, 0, j * 0.22), block(j * 5.54, 2.25, 3.58, 1.68, 5.6, 0.33, "#4cd7e0", -0.34);
-        for (let n = 0; n < 6; n++) ball(j * 5.54 + random() * 1.52 - 0.76, 0.38, 4.68, 0.53, 0.42, 0.44, snow);
-      }
-      block(0, 4.83, 2.12, 2.34, 1.64, 0.32, night), spike(0, 7.94, 0, 1.45, 2, gold);
-    }, h, 0, 5), i === 4 && (at2(-5.8, back, 1.19, () => {
-      for (let n = 0; n < 6; n++) cyl(0, n * 1.04 + 0.52, 0, 1.74 - 0.119 * n, 1.04, 0.918, n % 2 ? scarlet : white);
-      cyl(0, 6.33, 0, 1.64, 0.38, 1, night), cyl(0, 7.21, 0, 1, 1.43, 1, sunny), radial(8, () => block(0, 7.22, 1, 0.086, 1.47, 0.086, night)), spike(0, 7.94, 0, 1.5, 1.3, scarlet);
-    }, -0.5), at2(8, back + 2, 1.48, () => {
-      cyl(0, 0.56, 0, 1.86, 1.27, 1.55, bark, 0, 0, 0, 6), cyl(0, 3.68, 0, 0.097, 6.2, 1, cocoa);
-      for (let n = 0; n < 16; n++) block(-0.061 * n, 6.35 - 0.27 * n, 0, 0.27 + n * 0.228, 0.29, 0.18, n % 4 === 1 ? peach : white);
-      block(0, 6.82, 0, 1.33, 0.592, 0.14, scarlet);
-    }, -0.53, -0.46)), i === 5 && at2(-7.8, back + 5, 1.08, () => {
-      cyl(0, 4, 0, 8.5, 8.6, 0.28, "#402538", 0, 0, 0, 11), cyl(0, 7.88, 0, 2.88, 1, 0.79, lava), radial(9, (n) => {
-        beam([0, 8.12, 2.35], [0, 4, 5.72], 0.23 + n % 3 * 0.11, lava), beam([0, 4, 5.72], [0.66, 0, 8.7], 0.245, sunny);
-      });
-      for (let n = 0; n < 11; n++) rock(sin(n * 7) * 1.64, 9 + 0.41 * n, cos(n * 4), 0.85 + n * 0.1, 1.2, 1.4, n < 4 ? "#f67539" : "#70445b");
-    }, -0.48, 0, 6), i === 7) {
-      for (let n = 0; n < 3; n++) arch(0, back + n, h + 3.49, 4.6 - n * 0.6, [purple, aqua, "#ce8eff"][n], 0.079);
-      for (let n = 0; n < 16; n++) {
-        let a = n * PI / 15;
-        crystal(5.12 * cos(a), h + 3.49 + 5.12 * sin(a), -back, 0.85, n % 2 ? ice : "#b579fa", a - PI / 2);
-      }
-      for (let n = -7; n <= 7; n++) spike(n * 2.7, 8 + random() * 4, -end - 2, 1.15, 5, night, PI);
-    }
-    if (i === 8) {
-      at2(5.75, back, 0.98, () => {
+      }, 0, -j * 0.4, 3);
+    else if (w === 8)
+      at2(lx, lz, 0.95, () => {
         cyl(0, 3.84, 0, 1.44, 6.5, 0.89, snow), spike(0, 7.04, 0, 1.35, 3.2, scarlet), cyl(0, 1.65, 0, 1.48, 0.77, 1, scarlet), ball(0, 5.4, 1.21, 0.66, 0.66, 0.25, night), ball(0, 5.4, 1.37, 0.49, 0.49, 0.21, aqua);
         for (let j of sides)
           cyl(j * 1.52, 1.81, 0, 0.61, 3.75, 0.81, ice), spike(j * 1.52, 3.63, 0, 0.51, 1.3, scarlet);
-      });
-      for (let j of sides) at2(5.75 + j * 3.5, back, 1, () => {
-        for (let y = 0; y < 9; y++)
-          block(0, y, 0, 2.3, 0.18, 1.88, night), beam([y % 2 ? 1 : -1, y, 0], [y % 2 ? -1 : 1, y + 1, 0], 0.105, aqua);
-        for (let a of sides) block(a, 4.12, 0, 0.27, 8.45, 0.29, "#566aae");
-        block(0, 8.78, 0, 2.36, 0.26, 2, lava);
-      });
-    }
-    if (i === 9) {
-      for (let n = -1; n <= 1; n++) at2(n * 3.1, back, 1, () => {
+      }, 0, rot, 2), ball(lx - side * 4, 14, -(lz + 6), 4.2, 4.2, 4.2, "#f5ac71");
+    else if (w === 9)
+      for (let n = -1; n <= 1; n++) at2(lx + n * 2.8, lz + n * 1.5, 0.9, () => {
         group(mat(0, 0, 0, 0, 0, n * 0.14 - 0.065), () => {
           let y = n ? 4.7 : 7;
           block(0, y / 2, 0, 3.43, y, 3.6, "#493258"), spike(0, y - 0.1, 0, 3.31, 4, night, 0, 4), block(0, y - 0.16, 0, 4, 0.34, 4, berry);
           for (let k = 0; k < 2; k++) for (let j of sides) {
             let b = y - 1 - k * 2.34;
-            block(j * 0.84, b, 1.83, 0.8, 1.38, 0.18, sunny), block(j * 0.84, b, 1.97, 0.09, 1.4, 0.11, cocoa), block(j * 0.84, b, 1.97, 0.81, 0.09, 0.11, cocoa);
+            block(j * 0.84, b, 1.83, 0.8, 1.38, 0.18, sunny), block(j * 0.84, b, 1.97, 0.09, 1.4, 0.11, cocoa);
           }
           n || block(0, 1, 1.89, 1.51, 2.28, 0.35, black);
         });
-      }, h, 0.08, 1.55);
-      for (let j of sides) for (let n = 0; n < 12; n++) {
-        let x = j * (3 + n * 0.62);
-        block(x, h + 0.76, -end - 4, 0.14, 1.84, 0.17, night, 0, 0, 0.13 * sin(n)), spike(x, h + 1.64, -end - 4, 0.23, 0.49, night), block(x, h + 0.79, -end - 4, 0.72, 0.121, 0.22, night);
-      }
-    }
-    i === 11 && at2(0, back, 1, () => {
-      for (let n = 0; n < 5; n++) block(0, n * 0.23, 0, 16 - n * 0.51, 0.32, 9 - n * 0.58, cream);
-      for (let n = -3; n <= 3; n++) for (let j of sides) group(mat(n * 2.1, 1, j * 2.65, 0, 0, 0, 1.23), () => pillar(white, gold));
-      block(0, 7, 0, 15, 0.58, 7.9, cream);
-      for (let n = 0; n < 9; n++) block(0, 7.44 + n * 0.31, 0, 15.5 - n * 1.66, 0.34, 8, n === 0 ? gold : snow);
-      ball(0, 8.41, 4, 0.94, 0.94, 0.21, gold);
-    }, h, 0, 4);
-    for (let j of sides) {
-      for (let n = 0; n < 7; n++) {
-        let z = 5 + n * (end - 2) / 6 + (j > 0 ? 0.66 : 0), q = route(z), x = q.x + j * (Math.min(q.w, 5.5) + 0.62 + random() * 1.18), k = 0.72 + random() * 0.59;
-        [4, 5, 8, 11, 12].includes(i) && n > 0 && n < 6 || (i === 1 && at2(x, z, k, n % 2 ? () => {
+      }, 0, rot, 1.5);
+    else w === 11 && at2(lx, lz, 0.85, () => {
+      for (let n = 0; n < 5; n++) block(0, n * 0.23, 0, 15 - n * 0.5, 0.32, 8.5 - n * 0.5, cream);
+      for (let n = -3; n <= 3; n++) for (let j of sides) group(mat(n * 2, 1, j * 2.5, 0, 0, 0, 1.15), () => pillar(white, gold));
+      block(0, 6.6, 0, 14, 0.55, 7.5, cream);
+      for (let n = 0; n < 8; n++) block(0, 7 + n * 0.3, 0, 14.5 - n * 1.6, 0.34, 7.6, n === 0 ? gold : snow);
+      ball(0, 8, 3.8, 0.9, 0.9, 0.2, gold);
+    }, 0, rot, 3.5);
+    for (let j of sides)
+      for (let n = 0; n < 6; n++) {
+        let z = z0 + 2.5 + n * (ZONE_LEN - 5) / 5 + (j > 0 ? 0.8 : 0), x = j * (18.5 + random() * 5.5), k = 0.85 + random() * 0.55;
+        w === 0 ? at2(x, z, k, () => {
+          cyl(0, 1, 0, 0.28, 2, 0.66, bark, 0, 0, 0, 7), rock(0, 2.45, 0, 1.7, 1.5, 1.65, "#3d9854", 0.2, 0.3, 0.15), rock(0, 3.6, 0, 1.2, 0.9, 1.2, "#6aba4b");
+        }, 0, random() * TAU, 0.9) : w === 1 ? at2(x, z, k, n % 2 ? () => {
           pillar(sand, teal), spike(0, 4.67, 0, 0.8, 1.24, gold);
-        } : cactus, q.y), i === 2 && at2(x, z, k, n % 3 ? pine : () => crystal(0, 0, 0, 1.4, ice, 0.2 * j), q.y), (i === 3 || i === 4) && at2(x, z, k, i === 3 && n % 3 === 1 ? () => mushroom(scarlet) : palm, q.y, j), i === 6 && at2(x, z, k, () => {
+        } : cactus) : w === 2 ? at2(x, z, k, n % 3 ? pine : () => crystal(0, 0, 0, 1.4, ice, 0.2 * j)) : w === 3 || w === 4 ? at2(x, z, k, w === 3 && n % 3 === 1 ? () => mushroom(scarlet) : palm, 0, j) : w === 5 || w === 12 ? at2(x, z, k, () => {
+          pillar(night, lava), rock(0, 5.19, 0, 0.63, 0.98, 0.63, lava), spike(0, 5, 0, 0.53, 1.75, gold);
+        }) : w === 6 ? at2(x, z, k, () => {
           let f = [peach, purple, "#38dacf"][n % 3];
           cyl(0, 1.46, 0, 0.13, 3, 1, white), ball(0, 3.02, 0, 1.07, 1.07, 0.29, f), arch(0, 0, 3.02, 0.72, cream, 0.13), arch(0, 0, 3.02, 0.33, cream, 0.24);
-        }, q.y), i === 7 && at2(x, z, k, () => {
+        }) : w === 7 ? at2(x, z, k, () => {
           for (let l = -1; l <= 1; l++) crystal(l * 0.42, 0, 0, l === 0 ? 2.3 : 1.48, l ? "#8387ff" : aqua, -0.44 * l);
-        }, q.y), i === 9 && at2(x, z, k, () => {
+        }) : w === 8 ? at2(x, z, k, () => {
+          cyl(0, 0.6, 0, 1.2, 0.4, 1, "#6b7eb2", 0, 0, 0, 6), crystal(0, 0.8, 0, 1.2, aqua);
+        }) : w === 9 ? at2(x, z, k, () => {
           group(mat(0, 0, 0, 0, 0, 0.21 * j), () => {
             soft(0, 0.98, 0, 1.32, 2, 0.54, "#96829e"), block(0, 1, 0.31, 0.14, 1.07, 0.06, night), block(0, 1.21, 0.31, 0.69, 0.12, 0.07, night);
           }), pumpkin(0.57, 0, 0.62, 1.2);
-        }, q.y), i === 10 && at2(x, z, k, () => {
+        }) : w === 10 ? at2(x, z, k, () => {
           coral(n % 2 ? peach : berry), rock(0.31, 0.24, 0, 0.77, 0.38, 0.62, purple), ball(-0.56, 0.52, 0.24, 0.37, 0.37, 0.37, cream);
-        }, q.y), (i === 5 || i === 12) && at2(x, z, k, () => {
-          pillar(night, lava), rock(0, 5.19, 0, 0.63, 0.98, 0.63, lava), spike(0, 5, 0, 0.53, 1.75, gold);
-        }, q.y), i === 11 && at2(x, z, k, () => pillar(cream, gold), q.y));
+        }) : w === 11 && at2(x, z, k, () => pillar(cream, gold));
       }
-      for (let n = 0; n < 6; n++) {
-        let z = 3 + n * 3.7, x = j * (11 + random() * 3);
-        if ((i === 5 || i === 12) && spike(x, -1, -z, 2.44, 4 + random() * 5, night, 0.27 * j), (i === 3 || i === 4) && at2(x, z, 1.56, palm, -0.5, j * n), i === 10) {
-          place(x, z, 2.64, () => coral(n % 2 ? peach : "#ffa944"), j, -0.55);
-          let y = 3 + random() * 2;
-          ball(x * 0.77, y, -z, 0.71, 0.34, 0.27, sunny), rock(x * 0.77 + 0.72, y, -z, 0.32, 0.36, 0.1, peach);
-        }
-        if (i === 11) for (let l = -1; l <= 1; l++) rock(x + 2 * l, -0.31, -z, 2.8, 1.66, 2.12, snow);
-      }
-    }
   }
-  let sentinel, limbs = [];
-  function bakeSentinel() {
-    const i = S.world;
-    if (!i) {
-      sentinel = null, limbs = [];
-      return;
-    }
-    const sides = [-1, 1], f = ["", gold, snow, "#60d254", scarlet, "#56465d", cream, "#6553ae", "#d3edff", snow, "#ff89c7", white, "#c93538"][i], eyes = (x, y, z, r = 0.125) => {
+  const guardMeshes = new Array(13), guardScale = (w) => 1.38 + w * 0.04;
+  function bakeWeapon(w) {
+    const steel = "#d8e4f0", darkSteel = "#3c4658";
+    return batch(() => {
+      if (w === 0) {
+        cyl(0, 1.65, 0, 0.085, 3.5, 1, bark), block(0, 3.2, 0.02, 1.18, 0.18, 0.16, gold);
+        for (let j = -1; j <= 1; j++)
+          cyl(j * 0.48, 3.85, 0.02, 0.07, 1.25, 0.85, steel), spike(j * 0.48, 4.45, 0.02, 0.1, 0.52, gold);
+      } else if (w === 1) {
+        cyl(0, 1.8, 0, 0.085, 3.8, 1, "#7d4324"), block(0, 3.4, 0.08, 0.18, 1.5, 0.45, gold);
+        for (let j = 0; j < 5; j++) block(0, 3.2 + j * 0.25, 0.42 + sin(j * 0.55) * 0.45, 0.12, 0.38, 0.56, gold, 0.35 * j);
+        spike(0, 4.25, 0, 0.18, 0.75, gold), ball(0, 3.45, 0.16, 0.24, 0.24, 0.18, scarlet);
+      } else if (w === 2) {
+        cyl(0, 1.6, 0, 0.095, 3.4, 1, "#4d6b8a"), cyl(0, 3.45, 0, 0.62, 1.3, 1.25, "#75bfff", 0, 0, 0, 8), ball(0, 4.15, 0, 0.64, 0.35, 0.64, snow);
+        for (let k = 0; k < 6; k++) {
+          let a = k * TAU / 6;
+          spike(cos(a) * 0.58, 3.45, sin(a) * 0.58, 0.16, 0.68, ice, PI / 2);
+        }
+      } else if (w === 3) {
+        cyl(0, 1.9, 0, 0.08, 4, 1, cocoa), cyl(0, 3.2, 0, 0.22, 0.26, 1.1, gold), block(0, 3.85, 0, 0.78, 0.95, 0.14, "#2ae07a"), spike(0, 4.35, 0, 0.24, 1.1, aqua);
+        for (let j of [-1, 1]) spike(j * 0.34, 3.6, 0, 0.13, 0.55, gold, -j * 0.65);
+      } else if (w === 4) {
+        cyl(0, 1.7, 0, 0.1, 3.6, 1, darkSteel), ring(0, 3.55, 0, 0.28, 0.08, gold), block(0, 3.15, 0, 1.5, 0.24, 0.22, darkSteel);
+        for (let j of [-1, 1])
+          block(j * 0.56, 2.55, 0, 0.32, 1.1, 0.22, steel, 0, 0, -j * 0.42), spike(j * 0.88, 2.9, 0, 0.24, 0.62, scarlet, -j * 0.45);
+      } else if (w === 5)
+        cyl(0, 0.55, 0, 0.1, 1.2, 1, night), block(0, 1.15, 0, 1.35, 0.26, 0.34, gold), block(0, 2.75, 0, 0.64, 3.1, 0.2, night), block(0, 2.85, 0, 0.44, 2.8, 0.25, lava), spike(0, 4.3, 0, 0.34, 0.9, sunny);
+      else if (w === 6) {
+        cyl(0, 1.65, 0, 0.09, 3.5, 1, white), cyl(0, 3.45, 0, 0.68, 1.6, 1, peach, 0, 0, PI / 2, 12);
+        for (let j of [-1, 1]) cyl(j * 0.78, 3.45, 0, 0.72, 0.22, 1, gold, 0, 0, PI / 2, 12);
+        ring(0, 3.45, 0, 0.71, 0.12, cream);
+      } else if (w === 7)
+        cyl(0, 1.9, 0, 0.085, 3.9, 1, night), group(mat(0, 3.65, 0, 0, 0, -0.3), () => {
+          block(0.65, 0, 0, 1.4, 0.28, 0.14, "#875eff"), block(1.35, -0.28, 0, 0.95, 0.24, 0.12, aqua, 0, 0, -0.55), spike(1.85, -0.55, 0, 0.18, 0.68, ice, PI - 0.45);
+        });
+      else if (w === 8)
+        cyl(0, 1.8, 0, 0.09, 3.8, 1, "#475b88"), ring(0, 3.1, 0, 0.34, 0.09, aqua), block(0, 3.95, 0, 0.52, 1.75, 0.16, aqua), block(0, 4.05, 0, 0.22, 1.5, 0.22, scarlet), spike(0, 4.85, 0, 0.22, 0.72, white);
+      else if (w === 9)
+        cyl(0, 1.9, 0, 0.085, 3.9, 1, "#3a2442"), block(0.6, 3.7, 0, 1.35, 0.26, 0.14, "#b78eff", 0, 0, -0.22), spike(1.35, 3.45, 0, 0.22, 0.8, cream, PI - 0.4), ball(1.25, 2.95, 0, 0.22, 0.28, 0.22, "#ff8c19");
+      else if (w === 10) {
+        cyl(0, 1.8, 0, 0.085, 3.8, 1, gold), block(0, 3.45, 0, 1.28, 0.22, 0.2, gold);
+        for (let j = -1; j <= 1; j++)
+          cyl(j * 0.54, 4.05, 0, 0.09, 1.2, 0.85, aqua), spike(j * 0.54, 4.65, 0, 0.15, j === 0 ? 0.85 : 0.62, gold);
+      } else if (w === 11) {
+        cyl(0, 0.65, 0, 0.1, 1.3, 1, gold), cyl(0, 1.35, 0, 0.44, 0.65, 0.22, white), spike(0, 1.7, 0, 0.4, 3.1, gold);
+        for (let k = 0; k < 4; k++) ring(0, 1.8 + k * 0.55, 0, 0.36 - k * 0.07, 0.06, aqua);
+      } else {
+        cyl(0, 1.9, 0, 0.11, 4, 1, night), block(0, 3.55, 0, 1.95, 1.25, 0.22, night);
+        for (let j of [-1, 1])
+          block(j * 0.88, 3.55, 0, 0.42, 1.45, 0.26, lava, 0, 0, j * 0.18), spike(j * 1.05, 4.25, 0, 0.22, 0.55, gold, -j * 0.4);
+        spike(0, 4.15, 0, 0.26, 0.85, gold);
+      }
+    });
+  }
+  function ensureGuardMesh(w) {
+    if (guardMeshes[w]) return guardMeshes[w];
+    if (w === 0)
+      return guardMeshes[0] = { body: dogBody, limbs: [paw, paw], weapon: bakeWeapon(0), y: 0.43, x: 0.36, wing: !1 }, guardMeshes[0];
+    const sides = [-1, 1], f = ["", gold, snow, "#60d254", scarlet, "#56465d", cream, "#6553ae", "#d3edff", snow, "#ff89c7", white, "#c93538"][w], eyes = (x, y, z, r = 0.125) => {
       for (let j of sides)
         ball(x * j, y, z, r, r * 1.3, r * 0.76, black), ball(x * j - 0.025, y + 0.045, z + r * 0.65, r * 0.35, r * 0.35, r * 0.29, white);
     }, crown = (y) => {
       cyl(0, y, 0, 0.39, 0.26, 1.23, gold), radial(6, () => spike(0, y + 0.1, 0.4, 0.126, 0.32, gold)), ball(0, y, 0.45, 0.105, 0.106, 0.088, berry);
-    };
-    sentinel = batch(() => {
-      if (i === 1 || i === 4) {
+    }, body = batch(() => {
+      if (w === 1 || w === 4) {
         ball(0, 0.69, 0, 0.88, 0.57, 0.73, f), ball(0, 0.56, 0.31, 0.68, 0.34, 0.5, cream);
         for (let j of sides) {
           for (let n = -1; n <= 1; n++) {
@@ -890,14 +1047,14 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
           }
           ball(j * 0.34, 1.24, 0.37, 0.225, 0.26, 0.22, white);
         }
-        if (eyes(0.34, 1.29, 0.557), i === 1) {
+        if (eyes(0.34, 1.29, 0.557), w === 1) {
           for (let n = 0; n < 8; n++) rock(0, 0.76 + n * 0.246, -0.48 - 0.85 * sin(n * 0.47), 0.27, 0.28, 0.28, n % 2 ? gold : "#cb6324");
           rock(0, 2.39, 0.18, 0.28, 0.32, 0.42, berry);
         }
-      } else if (i === 2 || i === 5) {
+      } else if (w === 2 || w === 5) {
         for (let j of sides)
-          soft(j * 0.39, 0.42, 0, 0.64, 0.86, 0.74, f), soft(j * 0.39, 0.22, 0.16, 0.76, 0.43, 0.93, i === 2 ? ice : night);
-        if (soft(0, 1.23, 0, 1.71, 1.49, 1.15, f), soft(0, 2.13, 0, 1.44, 1.11, 1.07, f), soft(0, 2.11, 0.5, 1.22, 0.62, 0.22, i === 2 ? "#69acd4" : night), i === 2) {
+          soft(j * 0.39, 0.42, 0, 0.64, 0.86, 0.74, f), soft(j * 0.39, 0.22, 0.16, 0.76, 0.43, 0.93, w === 2 ? ice : night);
+        if (soft(0, 1.23, 0, 1.71, 1.49, 1.15, f), soft(0, 2.13, 0, 1.44, 1.11, 1.07, f), soft(0, 2.11, 0.5, 1.22, 0.62, 0.22, w === 2 ? "#69acd4" : night), w === 2) {
           eyes(0.267, 2.21, 0.619);
           for (let j of sides)
             spike(j * 0.69, 2.4, 0, 0.204, 0.67, ice, -j * 0.51), spike(j * 0.21, 1.83, 0.673, 0.086, 0.23, white);
@@ -906,34 +1063,34 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
             block(j * 0.27, 2.2, 0.621, 0.37, 0.134, 0.085, sunny, 0, 0, j * 0.25), crystal(j * 0.74, 1.83, 0, 0.45, lava, -0.4 * j);
           rock(0, 1.28, 0.59, 0.45, 0.49, 0.17, lava), rock(0, 1.28, 0.71, 0.23, 0.26, 0.13, gold);
         }
-      } else if (i === 3) {
+      } else if (w === 3) {
         ball(0, 0.73, 0, 0.82, 0.78, 0.69, f), ball(0, 0.77, 0.33, 0.66, 0.66, 0.47, cream), ball(0, 1.46, 0, 1.04, 0.65, 0.79, f);
         for (let j of sides)
           ball(j * 0.53, 1.94, 0.18, 0.38, 0.38, 0.38, f), ball(j * 0.53, 1.99, 0.36, 0.308, 0.308, 0.308, white), ball(j * 0.74, 0.35, 0, 0.49, 0.37, 0.59, f);
         eyes(0.53, 2, 0.603, 0.178), soft(0, 1.37, 0.78, 1.02, 0.086, 0.06, green), crown(2.19);
-      } else if (i === 6) {
+      } else if (w === 6) {
         ball(0, 0.81, 0, 0.64, 0.77, 0.57, f), ball(0, 1.74, 0, 0.83, 0.77, 0.7, f);
         for (let j of sides)
           ball(j * 0.393, 2.75, 0, 0.275, 0.827, 0.237, f, 0, 0, -j * 0.22), ball(j * 0.393, 2.76, 0.117, 0.17, 0.67, 0.146, peach, 0, 0, -j * 0.22), ball(j * 0.33, 0.244, 0.18, 0.345, 0.22, 0.436, peach);
         eyes(0.291, 1.8, 0.643), ball(0, 1.6, 0.692, 0.14, 0.098, 0.091, berry), ring(0, 1.14, 0, 0.54, 0.19, berry);
-      } else if (i === 7 || i === 9 || i === 10) {
-        if (i === 7) {
+      } else if (w === 7 || w === 9 || w === 10) {
+        if (w === 7) {
           ball(0, 0.86, 0, 0.78, 0.79, 0.59, f);
           for (let j of sides)
             spike(j * 0.52, 1.25, 0, 0.33, 0.73, night, -j * 0.28), spike(j * 0.17, 0.47, 0.589, 0.072, 0.22, white, PI);
           eyes(0.26, 0.96, 0.544), rock(0, 0.31, 0.42, 0.24, 0.25, 0.15, aqua);
         }
-        i === 9 && (ball(0, 0.99, 0, 0.82, 0.94, 0.72, snow), radial(8, () => ball(0, 0.38, 0.52, 0.31, 0.364, 0.32, snow)), eyes(0.27, 1.11, 0.667), ball(0, 0.77, 0.703, 0.11, 0.16, 0.08, night), pumpkin(0, 1.77, 0, 0.93)), i === 10 && (ball(0, 1.34, 0, 1.17, 0.91, 1.12, f), ring(0, 1.14, 0, 1.11, 0.134, cream), eyes(0.32, 1.54, 1.041), crown(2.23), radial(9, (n) => {
+        w === 9 && (ball(0, 0.99, 0, 0.82, 0.94, 0.72, snow), radial(8, () => ball(0, 0.38, 0.52, 0.31, 0.364, 0.32, snow)), eyes(0.27, 1.11, 0.667), ball(0, 0.77, 0.703, 0.11, 0.16, 0.08, night), pumpkin(0, 1.77, 0, 0.93)), w === 10 && (ball(0, 1.34, 0, 1.17, 0.91, 1.12, f), ring(0, 1.14, 0, 1.11, 0.134, cream), eyes(0.32, 1.54, 1.041), crown(2.23), radial(9, (n) => {
           let a = [0, 1, 0.72], b = [0, 0.47, 0.88];
           beam(a, b, 0.086, peach), beam(b, [0.22, 0.05 + sin(n) * 0.192, 0.84], 0.069, cream);
         }));
-      } else if (i === 8) {
+      } else if (w === 8) {
         soft(0, 1.33, 0, 1.93, 1.64, 1.42, f), soft(0, 1.47, 0.69, 1.56, 0.88, 0.27, night);
         for (let j of sides)
           soft(j * 0.33, 1.46, 0.839, 0.19, 0.47, 0.08, aqua), ball(j * 0.96, 1.41, 0, 0.19, 0.49, 0.46, scarlet);
         cyl(0, 2.35, 0, 0.044, 0.56, 1, night), ball(0, 2.66, 0, 0.19, 0.19, 0.19, gold), ring(0, 0.37, 0, 0.59, 0.17, aqua), cyl(0, 0.24, 0, 0.28, 0.47, 1.48, teal);
       } else {
-        const dragon = i === 12;
+        const dragon = w === 12;
         ball(0, 1.02, -0.12, 0.688, 0.756, 1.04, f), ball(0, 1.32, 0.35, 0.58, 0.89, 0.58, f);
         for (let j of sides) for (let z of [-0.58, 0.51])
           cyl(0.38 * j, 0.49, z, 0.19, 0.91, 1.26, f), soft(0.38 * j, 0.146, z + 0.084, 0.43, 0.29, 0.59, dragon ? night : gold);
@@ -951,34 +1108,35 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         }
       }
     }), limbs = sides.map((j) => batch(() => {
-      if ([7, 11, 12].includes(i))
-        group(mat(0, 0, 0, 0, 0, 0, i === 7 ? 0.72 : i === 11 ? 0.9 : 1.22), () => {
-          if (i === 11)
+      if ([7, 11, 12].includes(w))
+        group(mat(0, 0, 0, 0, 0, 0, w === 7 ? 0.72 : w === 11 ? 0.9 : 1.22), () => {
+          if (w === 11)
             for (let n = 0; n < 6; n++) ball(j * (0.69 + 0.127 * n), 0.22 + 0.08 * n, 0.44 - 0.173 * n, 1.02, 0.22, 0.205, n % 2 ? ice : white, 0, 0, j * (0.62 - 0.071 * n));
           else {
             let mid = [1.11 * j, 1.04, 0];
             beam([0, 0, 0], mid, 0.133, f), beam(mid, [2.13 * j, 0.64, 0], 0.1, f);
             for (let n = 0; n < 10; n++) {
               let x = 0.1 + 0.196 * n, t = x <= 1.11 ? x * 0.91 : 1.04 - (x - 1.11) * 0.41, len = 0.68 + 0.69 * sin(x * 1.43) + 0.149 * cos(n * 2.1);
-              block(j * x, t - len * 0.5, 0, 0.23, len, 0.087, i === 7 ? "#ae76ff" : "#ff8539"), n % 3 === 1 && beam(mid, [j * x, t - len, 0], 0.043, f);
+              block(j * x, t - len * 0.5, 0, 0.23, len, 0.087, w === 7 ? "#ae76ff" : "#ff8539"), n % 3 === 1 && beam(mid, [j * x, t - len, 0], 0.043, f);
             }
           }
         });
-      else if (i === 1 || i === 4) {
+      else if (w === 1 || w === 4) {
         beam([0, 0, 0], [j * 0.63, 0.22, 0.34], 0.139, f), ball(j * 0.751, 0.31, 0.48, 0.425, 0.442, 0.343, f);
         for (let n of sides) rock(j * 0.789 + n * 0.205, 0.71, 0.49, 0.219, 0.359, 0.236, f, 0, 0, -n * 0.33);
-      } else i === 2 || i === 5 ? (soft(j * 0.22, -0.271, 0, 0.69, 1.03, 0.87, f), soft(j * 0.26, -0.84, 0.166, 0.719, 0.62, 0.87, i === 2 ? ice : night), i === 5 && block(j * 0.26, -0.72, 0.611, 0.62, 0.11, 0.069, lava)) : ball(0.26 * j, -0.31, 0.13, 0.224, 0.488, 0.245, f, 0, 0, j * 0.48);
-    }));
+      } else w === 2 || w === 5 ? (soft(j * 0.22, -0.271, 0, 0.69, 1.03, 0.87, f), soft(j * 0.26, -0.84, 0.166, 0.719, 0.62, 0.87, w === 2 ? ice : night), w === 5 && block(j * 0.26, -0.72, 0.611, 0.62, 0.11, 0.069, lava)) : ball(0.26 * j, -0.31, 0.13, 0.224, 0.488, 0.245, f, 0, 0, j * 0.48);
+    })), ys = [0.43, 0.63, 1.68, 1, 0.68, 1.7, 1, 0.97, 1.2, 1, 1.12, 1.39, 1.42], xs = [0.36, 0.66, 0.89, 0.63, 0.69, 0.9, 0.5, 0.48, 0.86, 0.63, 0.86, 0.45, 0.46];
+    return guardMeshes[w] = { body, limbs, weapon: bakeWeapon(w), y: ys[w], x: xs[w], wing: [7, 11, 12].includes(w) }, guardMeshes[w];
   }
-  function drawSentinel() {
-    const i = S.world, fly = [7, 8, 9, 10].includes(i), wing = [7, 11, 12].includes(i);
-    let cycle = clock * (carrying ? 12 : 3.4), bob = fly ? 0.46 + 0.16 * sin(cycle) : 0.032 + Math.abs(sin(cycle)) * (carrying ? 0.18 : 0.052), m = mat(G.x, heightAt(G.z) + bob, -G.z, Math.atan2(P.x - G.x, G.z - P.z), 0.052 * sin(cycle), 0, i === 12 ? 1.37 : 1.05);
-    submit(sentinel, m);
-    let y = [0, 0.63, 1.68, 1, 0.68, 1.7, 1, 0.97, 1.2, 1, 1.12, 1.39, 1.42][i], x = [0, 0.66, 0.89, 0.63, 0.69, 0.9, 0.5, 0.48, 0.86, 0.63, 0.86, 0.45, 0.46][i];
+  function drawGuard(g) {
+    const w = g.w, gm = ensureGuardMesh(w), chasing = g.state === "chase", alerted = g.state === "alert", active2 = chasing || alerted, fly = [7, 8, 9, 10].includes(w), wing = gm.wing, cycle = clock * (chasing ? 13 + chaseDanger * 4 : 3.2 + w * 0.05), bob = fly ? 0.46 + 0.16 * sin(cycle) : 0.04 + Math.abs(sin(cycle)) * (chasing ? 0.22 : 0.055), aim = chasing || alerted ? Math.atan2(P.x - g.x, g.z - P.z) : Math.atan2(P.x - g.x, g.z - P.z) * 0.35, lean = chasing ? 0.24 : alerted ? -0.18 : 0.05 * sin(cycle), sc = guardScale(w), m = mat(g.x, bob, -g.z, aim, lean, chasing ? sin(cycle) * 0.07 : 0, sc);
+    submit(gm.body, m);
     for (let n = 0; n < 2; n++) {
       let j = n * 2 - 1;
-      submit(limbs[n], child(m, j * x, y, wing ? -0.21 : 0.16, 0, wing ? 0 : j * sin(cycle) * 0.49, j * (wing ? 0.47 * sin(cycle) - 0.06 : 0.175 * sin(cycle))));
+      submit(gm.limbs[n], child(m, j * gm.x, gm.y, wing ? -0.21 : 0.16, 0, wing ? 0 : j * sin(cycle) * 0.55, j * (wing ? 0.47 * sin(cycle) - 0.06 : 0.18 * sin(cycle))));
     }
+    const wx2 = gm.x + 0.32, wy = gm.y + 0.18, wz = 0.36, wRx = alerted ? -0.95 : chasing ? -0.35 + sin(cycle) * 0.95 : 0.15 + sin(clock * 2.2 + w) * 0.12, wRz = chasing ? -0.25 + cos(cycle) * 0.35 : -0.22;
+    submit(gm.weapon, child(m, wx2, wy, wz, 0, wRx, wRz)), active2 && submit(halo, mat(g.x, 0.07, -g.z, 0, 0, 0, sc * (1.65 + 0.28 * sin(clock * 12))), [1, 0.18, 0.12], !1);
   }
   const cocoa = "#54352f", black = "#282435", cream = "#fff2cf", fur = "#bd7950", scarlet = "#f04a36", teal = "#157e93", lime = "#9adc35", bark = "#945236";
   function bud(x, y, z, size = 1) {
@@ -1007,7 +1165,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     ball(0, -0.075, 0, 0.131, 0.15, 0.142, "#ffb325"), ball(0, -0.225, 0, 0.102, 0.155, 0.11, fur), ball(0, -0.319, 0.022, 0.116, 0.123, 0.12, cocoa);
   }), foot = batch(() => {
     soft(0, -0.083, 0, 0.223, 0.256, 0.226, teal), soft(0, -0.223, 0.038, 0.238, 0.19, 0.317, cocoa), soft(0, -0.304, 0.042, 0.245, 0.046, 0.32, "#3c3034");
-  }), treadmill = mat(4.8, 0, -1, -0.35), treadmillSlat = batch(() => block(0, 0, 0, 1.4, 0.021, 0.034, "#73989c")), treadmillLed = batch(() => block(0, 0, 0, 0.091, 0.186, 0.028, white)), bagMesh = batch(() => {
+  }), treadmill = mat(treadmillPos.x, 0, -treadmillPos.z, -0.35, 0, 0, 0.85), treadmillSlat = batch(() => block(0, 0, 0, 1.4, 0.021, 0.034, "#73989c")), treadmillLed = batch(() => block(0, 0, 0, 0.091, 0.186, 0.028, white)), bagMesh = batch(() => {
     lathe([[0, 0.025], [0.32, 0.025], [0.457, 0.106], [0.526, 0.33], [0.481, 0.597], [0.29, 0.88], [0.209, 0.963], [0.31, 1.119], [0.337, 1.218], [0.183, 1.185], [0, 1.146]], white), ring(0, 0.949, 0, 0.222, 0.22, "#e8e8e8"), ring(0, 1.014, 0, 0.237, 0.12, white);
     for (let i = 0; i < 2; i++) group(mat(0, 0, 0, i * PI), () => {
       ball(0, 0.49, 0.483, 0.249, 0.25, 0.047, white), bud(0, 0.367, 0.543, 0.88);
@@ -1038,35 +1196,20 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     ball(0, 0, 0, 0.33, 0.339, 0.312, white), bud(0, 0.27, 0, 0.98);
   }), petal = batch(() => {
     for (let i = 0; i < 9; i++) rock(0.313 * cos(i * TAU / 9), 0.313 * sin(i * TAU / 9), 0, 0.15, 0.154, 0.105, "#ffb723");
-  });
-  let worldKey = "", landscape, far, blockers = [], pal, wheelX, wheelZ;
-  function makeWorld() {
-    for (const g of [landscape, far, sentinel, ...limbs]) g && (gl.deleteBuffer(g.b), meshes.delete(g));
-    bakeSentinel(), pal = palettes[S.world].slice(), S.world && (pal[0] = realm()[3]), skyTint.splice(0, 3, ...S.world ? rgb(realm()[2]) : [0.82, 0.944, 0.985]), worldKey = S.world + ":" + S.land, blockers = [];
-    let seed = 999 + S.world;
+  }), zoneMeshes = new Array(13);
+  let homeKey = "", homeMesh = null, farMesh = null, homeBlockers = [], blockers = [];
+  function makeHome() {
+    homeKey = String(S.land), homeMesh && (gl.deleteBuffer(homeMesh.b), meshes.delete(homeMesh)), homeBlockers = [];
+    let seed = 777;
     const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
-    let end = D();
-    wheelX = -6.5, wheelZ = -end - 7.24;
-    function tree(x, z, k, i) {
-      blockers.push([x, z, 0.96 * k, 3.95 * k]), group(mat(x, 0, z, random() * TAU, 0, 0, k), () => {
-        if (cyl(0, 1, 0, 0.286, 2, 0.66, bark, 0, 0, 0, 7), S.world === 1 || S.world === 5) {
-          cyl(0, 1.47, 0, 0.41, 2.94, 1, pal[3]), rock(0, 2.95, 0, 0.415, 0.38, 0.414, pal[3]);
-          for (let j of [-1, 1])
-            block(0.48 * j, 1.41 + j * 0.24, 0, 0.85, 0.33, 0.32, pal[3]), cyl(0.76 * j, 1.92 + j * 0.24, 0, 0.188, 1.22, 1, pal[3]);
-          rock(0, 3.36, 0, 0.21, 0.27, 0.24, "#ff6951");
-          return;
-        }
-        if (S.world === 2 || i % 4 === 1) {
-          for (let l = 0; l < 3; l++)
-            cyl(0, 1.99 + l * 0.81, 0, 1.45 - l * 0.227, 1.8, 0.045, l % 2 ? "#449755" : pal[3], 0, 0, 0, 9), S.world === 2 && cyl(0, 2.31 + l * 0.81, 0, 1.29 - l * 0.227, 1.49, 0.02, white, 0, 0, 0, 9);
-          return;
-        }
-        rock(0, 2.462, 0, 1.734, 1.526, 1.65, pal[3], 0.22, 0.31, 0.15);
+    function tree(x, z, k) {
+      homeBlockers.push([x, z, 0.96 * k, 3.95 * k]), group(mat(x, 0, z, random() * TAU, 0, 0, k), () => {
+        cyl(0, 1, 0, 0.286, 2, 0.66, bark, 0, 0, 0, 7), rock(0, 2.462, 0, 1.734, 1.526, 1.65, "#3d9854", 0.22, 0.31, 0.15);
         for (let j = 0; j < 4; j++) {
           let a = j * PI / 2;
-          rock(0.743 * cos(a), 2.93 + random() * 0.33, 0.743 * sin(a), 1.047, 1.028, 1.071, j % 2 ? pal[4] : pal[2], 0.4, a, 0.2);
+          rock(0.743 * cos(a), 2.93 + random() * 0.33, 0.743 * sin(a), 1.047, 1.028, 1.071, j % 2 ? "#b2e667" : "#6aba4b", 0.4, a, 0.2);
         }
-        rock(0, 3.77, 0, 1.22, 0.934, 1.22, pal[4], 0.3, 0.1, 0.2);
+        rock(0, 3.77, 0, 1.22, 0.934, 1.22, "#b2e667", 0.3, 0.1, 0.2);
         for (let j = 0; j < 6; j++) {
           let a = j * TAU / 6;
           rock(1.536 * cos(a), 2.53 + random() * 0.55, 1.536 * sin(a), 0.162, 0.182, 0.162, j % 3 ? "#ff5431" : "#ffbd28");
@@ -1074,153 +1217,111 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       });
     }
     function cottage(x, z, k, rot) {
-      blockers.push([x, z, 3.33 * k, 5 * k]), group(mat(x, 0, z, rot, 0, 0, k), () => {
+      homeBlockers.push([x, z, 3.33 * k, 5 * k]), group(mat(x, 0, z, rot, 0, 0, k), () => {
         block(0, 1.43, 0, 5.6, 2.86, 4.22, "#fce2a1"), block(0, 0.28, 0, 5.82, 0.56, 4.38, "#b9784b");
         for (let j of [-1, 1]) {
           block(j * 1.44, 3.65, 0, 3.725, 0.237, 5.16, "#d94b31", 0, 0, -j * 0.57), block(j * 1.44, 3.65, 2.6, 3.77, 0.246, 0.104, cream, 0, 0, -j * 0.57);
           for (let i = 0; i < 4; i++) block(j * (0.415 + i * 0.8), 4.4 - i * 0.509, 0, 0.13, 0.126, 5.12, "#ee6740");
-          block(j * 1.72, 1.72, 2.14, 1.124, 1.124, 0.16, "#734435"), block(j * 1.72, 1.73, 2.235, 0.915, 0.9, 0.06, "#66bfd3"), block(j * 1.72, 1.73, 2.29, 0.06, 0.96, 0.04, cream), block(j * 1.72, 1.73, 2.29, 0.96, 0.06, 0.04, cream), block(j * 1.72, 1.083, 2.297, 1.39, 0.221, 0.48, bark);
-          for (let i = -2; i <= 2; i++) rock(j * 1.72 + i * 0.235, 1.29, 2.33, 0.147, 0.162, 0.167, i % 2 ? scarlet : gold);
-          block(j * 2.77, 1.5, 2.15, 0.21, 3, 0.209, bark);
+          block(j * 1.72, 1.72, 2.14, 1.124, 1.124, 0.16, "#734435"), block(j * 1.72, 1.73, 2.235, 0.915, 0.9, 0.06, "#66bfd3"), block(j * 1.72, 1.083, 2.297, 1.39, 0.221, 0.48, bark), block(j * 2.77, 1.5, 2.15, 0.21, 3, 0.209, bark);
         }
         for (let i = 0; i < 13; i++) block(0, 2.8 + i * 0.151, 0, Math.max(0.2, 5.6 - i * 0.439), 0.16, 4.17, "#f4bc67");
         block(0, 1.16, 2.19, 1.462, 2.32, 0.18, "#704334"), block(0, 1.1, 2.3, 1.227, 2.19, 0.094, "#398c86"), ball(0.37, 1.04, 2.4, 0.08, 0.08, 0.08, gold), block(1.722, 4.101, -1.16, 0.734, 1.97, 0.712, bark), block(1.722, 5.06, -1.16, 0.91, 0.22, 0.91, cream);
       });
     }
-    far = batch(() => {
-      if (S.world) {
-        seaBed(end, random);
-        return;
+    function signStand(x, z, ry, trimCol) {
+      group(mat(x, 0, -z, ry), () => {
+        for (let j of [-1, 1])
+          block(j * 1.05, 1.2, 0, 0.22, 2.4, 0.22, "#7a4626"), block(j * 1.05, 2.46, 0, 0.3, 0.14, 0.3, trimCol);
+        soft(0, 1.78, 0, 2.75, 1.58, 0.24, "#6b3e1f"), block(0, 1.78, 0.08, 2.46, 1.3, 0.12, "#f7dfad"), block(0, 2.62, 0, 2.92, 0.18, 0.32, trimCol);
+      });
+    }
+    homeMesh = batch(() => {
+      block(0, -0.12, 5, 32.8, 0.24, 18, "#8ed35b");
+      for (let z = -13; z < 4; z += 2) block(0, 2e-3, -z, 32.76, 5e-3, 1.02, "#88cb56");
+      block(0, 8e-3, 4, 7.2, 0.018, 16, "#ffe09c"), block(-6.5, 6e-3, -0.4, 13.5, 0.016, 6.8, "#ffe09c"), block(5.5, 6e-3, -0.5, 10.5, 0.016, 5.2, "#ffe09c");
+      for (let j of [-1, 1]) block(j * 16.45, -0.55, 5, 0.4, 1.1, 18, "#6aba4b");
+      for (let i = -15; i < 15; i++)
+        block(i + 0.5, 0.03, -SAFE_Z, 1, 0.038, 0.36, "#13e4f2"), block(i + 0.5, 0.052, -SAFE_Z, 0.72, 0.016, 0.1, "#c5ffff");
+      for (let j of [-1, 1]) {
+        const fx2 = j * FENCE_X;
+        for (let z = -11.5; z < SAFE_Z; z += 2.6)
+          fencePost(fx2, -z, "#8c512f", "#fff1c3"), fenceRail(fx2, -z, fx2, -Math.min(SAFE_Z, z + 2.6), "#a8663a");
       }
-      block(0, -0.258, -8, 154, 0.41, 154, pal[2]);
-      for (let i = 0; i < 30; i++) {
-        let a = i * TAU / 30, r = 32 + random() * 15;
-        if (rock(cos(a) * r, -1, sin(a) * r - 8, 10 + random() * 6, 4 + random() * 9, 10, i % 2 ? "#75b693" : "#57a58c", 0, a, 0.08), i % 2 === 0) for (let j = -1; j <= 1; j++) rock(cos(a) * 44 + j * 2.88, 10 + sin(i * 3) * 3 + (j === 0 ? 1 : 0), sin(a) * 44 - 10, 4.5, 1.75 + random(), 3.23, "#fffef5");
-      }
-    }), landscape = batch(() => {
-      if (S.world)
-        drawTrail(end, random), landmarks(end, random);
-      else {
-        block(0, -0.104, -end * 0.5, 24, 0.208, end + 14, pal[1]);
-        for (let i = -6; i < end + 6; i += 2) block(0, 1e-3, -i, 23.98, 4e-3, 1.01, rgb(pal[1]).map((v) => v * 0.965));
-        block(0, 4e-3, -end / 2, 4.55, 0.016, end + 9, pal[5]), block(0, 5e-3, 0, 22, 0.018, 2.02, pal[5]);
-        for (let j of [-1, 1]) {
-          block(j * 2.261, 0.013, -end / 2, 0.094, 0.012, end + 9, "#e3b974");
-          for (let i = 0; i < 27; i++) rock(j * (2.29 + random() * 0.3), 0.012, 4 - random() * (end + 8), 0.18, 0.015, 0.16, pal[5]);
-        }
-        for (let i = 0; i < 138; i++) rock((random() - 0.5) * 4.42, 0.016, 4 - random() * (end + 8), 0.04 + random() * 0.094, 8e-3, 0.067, i % 2 ? "#eabf7d" : "#fff0b2");
-      }
+      for (let x = -FENCE_X; x < FENCE_X; x += 2.7)
+        fencePost(x, 11.5, "#8c512f", "#fff1c3"), fenceRail(x, 11.5, Math.min(FENCE_X, x + 2.7), 11.5, "#a8663a");
       for (let i = 0; i < S.land; i++) {
         let a = plot(i), x = a.x, z = -a.z;
-        soft(x, 0.111, z, 2.297, 0.233, 2.135, "#855036"), block(x, 0.211, z, 2.11, 0.092, 1.93, "#9b5432");
+        soft(x, 0.111, z, 2.38, 0.233, 2.24, "#855036"), block(x, 0.211, z, 2.18, 0.092, 2.02, "#9b5432");
         for (let j of [-1, 1]) {
-          block(x + j * 1.065, 0.254, z, 0.124, 0.235, 2.128, "#c98342"), block(x, 0.266, z + j, 2.224, 0.224, 0.124, "#e6a758");
-          for (let k of [-1, 1]) block(x + j * 1.07, 0.267, z + k, 0.188, 0.361, 0.188, "#97522f");
+          block(x + j * 1.11, 0.254, z, 0.124, 0.235, 2.22, "#c98342"), block(x, 0.266, z + j * 1.05, 2.32, 0.224, 0.124, "#e6a758");
+          for (let k of [-1, 1]) block(x + j * 1.11, 0.267, z + k * 1.05, 0.188, 0.361, 0.188, "#97522f");
         }
-        for (let j = -1; j <= 1; j++) soft(x, 0.251, z + 0.586 * j, 1.88, 0.189, 0.421, "#b66c3c");
+        for (let j = -1; j <= 1; j++) soft(x, 0.251, z + 0.6 * j, 1.94, 0.189, 0.44, "#b66c3c");
       }
-      for (let a of mud()) group(mat(0, heightAt(a.z) + 0.021, -a.z, 0, Math.atan(heightAt(a.z + 0.5) - heightAt(a.z - 0.5))), () => {
-        a = { x: a.x, z: 0 }, ball(a.x, 0.017, -a.z, 1.495, 0.058, 0.886, "#944626"), ball(a.x, 0.05, -a.z, 1.25, 0.046, 0.676, "#b5612c");
-        for (let j = 0; j < 5; j++) rock(a.x + sin(j * 2) * 0.88, 0.09, -a.z + cos(j) * 0.38, 0.09, 0.038, 0.082, "#e0995d");
-      });
-      for (let i = -10; i < 10; i++)
-        block(i + 0.5, 0.036, -2.15, 0.994, 0.041, 0.295, "#13e4f2"), block(i + 0.5, 0.062, -2.15, 0.681, 0.017, 0.071, "#c5ffff");
-      if (!S.world) for (let j of [-1, 1]) {
-        for (let i = 0; i < 13; i++) {
-          let z = 6.8 - i * 3.35;
-          tree(j * (11.38 + random() * 1.63), z, 0.77 + random() * 0.46, i);
-        }
-        for (let i = 0; i < 9; i++) tree(j * (16 + random() * 5), 9 - i * 5, 1.27 + random() * 0.42, i);
-        for (let i = 0; i < 6; i++) tree(j * (2.4 + 3 * i), -end - 12 - random() * 3, 1 + random() * 0.34, i);
-        for (let i = 0; i < 5; i++) tree(j * (5 + 3.5 * i), 12 + random() * 4, 1 + random() * 0.35, i);
-        for (let i = -4; i <= end + 5; i += 2.25) {
-          let x2 = j * 9.7;
-          block(x2, 0.536, -i, 0.188, 1.072, 0.188, "#fff1c3"), cyl(x2, 1.15, -i, 0.171, 0.175, 0.07, "#f9c074", 0, PI / 4, 0, 4);
-          for (let h of [0.34, 0.776]) block(x2, h, -i - 1.125, 0.116, 0.162, 2.25, "#fff0c5");
-        }
-        for (let i = 0; i < 7; i++) {
-          let x2 = j * (3.59 + i * 0.935);
-          block(x2, 0.421, 4.6, 0.134, 0.842, 0.134, cream), block(x2, 0.43, 4.6, 0.96, 0.133, 0.112, cream);
-        }
-        for (let i = 0; i < 62; i++) {
-          let x2 = j * (2.76 + random() * 6.74), z = -3 - random() * (end + 1.2);
-          if (!mud().some((a) => Math.hypot(a.x - x2, a.z + z) < 1.75)) {
-            for (let u of [-1, 1]) rock(x2 + 0.072 * u, 0.124, z, 0.05, 0.156, 0.04, i % 2 ? pal[3] : "#57ae41", 0, 0, -u * 0.43);
-            i % 3 === 0 && (rock(x2, 0.27, z, 0.104, 0.101, 0.082, [cream, "#ffa62a", "#ff7093"][i % 7 % 3]), rock(x2, 0.33, z, 0.054, 0.053, 0.043, gold));
-          }
-        }
-        for (let i = 0; i < 7; i++) rock(j * (6.2 + random() * 2.22), 0.22, -5 - i * 2.8, 0.374, 0.35, 0.358, pal[3]);
-        let x = j * 5.68;
-        cyl(x, 1.96, -6.9, 0.084, 3.92, 1, bark), ball(x, 3.99, -6.9, 0.147, 0.147, 0.147, gold);
-        for (let i = 0; i < 10; i++) {
-          let px = x + j * i * 0.49, y = 3.83 - 0.49 * sin(i * 0.35);
-          block(px, y, -6.9, 0.53, 0.044, 0.041, cocoa, 0, 0, -j * 0.32 * cos(i * 0.35)), cyl(px, y - 0.24, -6.9, 0.015, 0.503, 16, [scarlet, white, "#ffd033", "#1bc9b0"][i % 4], 0, 0, 0, 4);
-        }
-      }
-      S.world || (cottage(0, 13.4, 1.1, PI), cottage(8.45, -end - 6.71, 0.862, -0.53), group(mat(wheelX, 0, wheelZ), () => {
-        cyl(0, 2.99, 0, 2.123, 5.98, 0.64, "#fff4cd", 0, 0, 0, 16), cyl(0, 6.95, 0, 1.91, 2.32, 0.039, "#df4227", 0, 0, 0, 16);
-        for (let h of [0.32, 3.65, 5.73]) cyl(0, h, 0, 2.21 - h * 0.128, 0.186, 1, "#bd6a33", 0, 0, 0, 16);
-        soft(0, 1, 2.022, 1.21, 2.17, 0.33, "#663729"), block(0, 3.02, 1.761, 0.7, 0.82, 0.116, "#49829c");
-      }), blockers.push([wheelX, wheelZ, 2.15, 7.45])), group(treadmill, () => {
+      group(treadmill, () => {
         soft(0, 0.161, 0, 1.923, 0.318, 2.554, "#244958"), block(0, 0.334, 0, 1.433, 0.092, 2.348, "#445864");
         for (let j of [-1, 1])
           soft(j * 0.852, 0.345, 0, 0.21, 0.252, 2.53, "#fff3cb"), block(j * 0.777, 0.918, -0.86, 0.154, 1.377, 0.156, "#276d7c", -0.19), soft(j * 0.777, 1.521, -0.522, 0.179, 0.163, 1.144, "#20465a");
         soft(0, 1.656, -0.889, 1.622, 0.564, 0.25, "#fff1c9", -0.29), block(0, 1.69, -0.734, 1.287, 0.37, 0.09, "#224550", -0.29);
-      });
-      const obsMain = ["#d69b49", "#cf8d4c", "#96e3ff", "#4b8255", "#b87a46", "#54364a", "#f29bb8", "#6f5bb3", "#6678ad", "#6e4d82", "#46b3bd", "#e6d5b8", "#5c2c3f"][S.world], obsTrim = ["#8a522c", "#8f5327", "#e6fbff", "#2c5736", "#784826", "#ff6d29", "#fff0c4", "#9beeff", "#42fff6", "#ff942e", "#ffe3b3", "#fff7e0", "#ff5c14"][S.world];
-      for (const o of obstacles()) group(mat(o.x, heightAt(o.z), -o.z, 0, Math.atan(heightAt(o.z + 0.5) - heightAt(o.z - 0.5))), () => {
-        soft(0, o.h * 0.5, 0, o.hw * 2, o.h, o.hd * 2, obsMain);
-        for (let j of [-1, 1]) block(j * (o.hw * 0.52), o.h * 0.5, 0, 0.11, o.h + 0.04, o.hd * 2 + 0.05, obsTrim);
-        block(0, o.h - 0.05, 0, o.hw * 2 + 0.06, 0.1, o.hd * 2 + 0.06, obsTrim);
-      });
-      group(mat(landSign.x, 0, -landSign.z, 0.28), () => {
-        block(0, 0.62, 0, 0.16, 1.24, 0.16, bark), soft(0, 1.36, 0, 1.56, 0.92, 0.14, "#8c5530"), block(0, 1.36, 0.055, 1.38, 0.74, 0.06, "#f7dfad");
-      }), group(mat(portalSign.x, heightAt(portalSign.z), -portalSign.z, -0.42), () => {
-        for (let j of [-1, 1]) block(j * 1.02, 1.12, 0, 0.2, 2.24, 0.2, bark);
-        soft(0, 1.68, 0, 2.56, 1.36, 0.16, "#7d4b2d"), block(0, 1.68, 0.065, 2.28, 1.1, 0.07, S.world < 12 ? palettes[S.world + 1][5] : "#ffe184");
-      });
+      }), signStand(landSign.x, landSign.z, 0.32, "#62c954"), signStand(treadmillSign.x, treadmillSign.z, -0.38, "#ff694a"), cottage(-10, 16.5, 1.05, PI), cottage(11.5, 16.2, 0.96, -0.35);
+      for (let j of [-1, 1]) {
+        for (let i = 0; i < 5; i++) tree(j * (19.5 + random() * 3.5), 10 - i * 4.2, 0.95 + random() * 0.4);
+        for (let i = 0; i < 4; i++) tree(j * (4 + i * 3.8), 18 + random() * 3, 1.05 + random() * 0.3);
+      }
     });
+  }
+  function ensureWorldMeshes() {
+    farMesh || (farMesh = batch(() => block(0, -0.45, 0, 220, 0.2, 240, white))), homeKey !== String(S.land) && makeHome();
+    const cur = zoneAt(P.z), visMin = Math.max(0, cur - 1), visMax = Math.min(12, cur + 2);
+    for (let w = visMin; w <= visMax; w++)
+      zoneMeshes[w] || (zoneMeshes[w] = buildZone(w)), ensureGuardMesh(w);
+    carrying && ensureGuardMesh(carrying.w);
   }
   function bagTint(r) {
     return r === 5 ? [0.58 + 0.42 * sin(clock * 5), 0.58 + 0.42 * sin(clock * 5 + 2.09), 0.58 + 0.42 * sin(clock * 5 + 4.18)] : rgb(rarityBag[r] || rarityBag[0]);
   }
   function compose() {
-    submit(far, I, void 0, !1), submit(landscape), S.world || submit(millWheel, mat(wheelX, 5.37, wheelZ + 1.96, 0, 0, clock * 0.48));
+    const cur = zoneAt(P.z), visMin = Math.max(0, cur - 1), visMax = Math.min(12, cur + 2);
+    blockers = P.z < 55 ? homeBlockers.slice() : [];
+    for (let w = visMin; w <= visMax; w++) blockers = blockers.concat(zoneBlockers[w]);
+    const farBase = rgb(cur ? realm(cur)[4] : palettes[0][1]);
+    submit(farMesh, mat(0, 0, -P.z), farBase.map((v) => v * 0.88), !1, !1), P.z < 75 && submit(homeMesh, I, [1, 1, 1], !0, !0);
+    for (let w = visMin; w <= visMax; w++) submit(zoneMeshes[w], I, [1, 1, 1], !0, !0);
+    visMin === 0 && submit(millWheel, child(wheelM, 0, 5.37, 1.96, 0, 0, clock * 0.48));
     const training = mode === "shop", running = training && mountT >= 1;
-    for (let i = 0; i < 12; i++) {
-      let z = -1.08 + (i * 0.18 + beltPos) % 2.16;
-      submit(treadmillSlat, child(treadmill, 0, 0.388, z));
-    }
-    let lit = Math.floor(S.train * 8 + (training ? 0.99 : 0));
-    for (let j = 0; j < 8; j++) {
-      let col = levelFlash > 0 ? [1, 0.88, 0.28] : j < lit ? running && j === lit - 1 ? [0.75 + 0.2 * sin(clock * 14), 1, 0.35] : [0.59, 0.94, 0.2] : [0.23, 0.49, 0.52];
-      submit(treadmillLed, child(treadmill, -0.49 + 0.135 * j, 1.706, -0.676, 0, -0.29), col);
+    if (P.z < 55) {
+      for (let i = 0; i < 12; i++) {
+        let z = -1.08 + (i * 0.18 + beltPos) % 2.16;
+        submit(treadmillSlat, child(treadmill, 0, 0.388, z));
+      }
+      let lit = Math.floor(S.train * 8 + (training ? 0.99 : 0));
+      for (let j = 0; j < 8; j++) {
+        let col = levelFlash > 0 ? [1, 0.88, 0.28] : j < lit ? running && j === lit - 1 ? [0.75 + 0.2 * sin(clock * 14), 1, 0.35] : [0.59, 0.94, 0.2] : [0.23, 0.49, 0.52];
+        submit(treadmillLed, child(treadmill, -0.49 + 0.135 * j, 1.706, -0.676, 0, -0.29), col);
+      }
     }
     let run = running ? sin(runPhase) : P.moving ? sin(P.step) : 0, dy = Math.abs(run) * (running ? 0.09 : 0.063) + sin(clock * 3) * 0.014, body;
     if (training && mountT < 1 && mountFrom) {
-      let u = mountT * mountT * (3 - 2 * mountT), hop = sin(mountT * PI) * 0.55, dYaw = Math.atan2(sin(PI - 0.35 - mountFrom.ry), cos(PI - 0.35 - mountFrom.ry));
-      body = mat(mix(mountFrom.x, 4.738, u), mix(heightAt(mountFrom.z) + 0.042, 0.432, u) + hop, mix(-mountFrom.z, -0.831, u), mountFrom.ry + dYaw * u, 0.12 * sin(mountT * PI), 0);
-    } else body = training ? child(treadmill, 0, 0.432 + dy, 0.18, PI + run * 0.08, 0.15 + Math.abs(run) * 0.025) : mat(P.x, heightAt(P.z) + P.y + 0.042 + dy, -P.z, heading, P.moving ? 0.103 : 0, stun * 8);
+      let u = mountT * mountT * (3 - 2 * mountT), hop = sin(mountT * PI) * 0.55, endV = new V(0, 0.432, 0.18).applyMatrix4(treadmill), dYaw = Math.atan2(sin(PI - 0.35 - mountFrom.ry), cos(PI - 0.35 - mountFrom.ry));
+      body = mat(mix(mountFrom.x, endV.x, u), mix(0.042, endV.y, u) + hop, mix(-mountFrom.z, endV.z, u), mountFrom.ry + dYaw * u, 0.12 * sin(mountT * PI), 0, PLAYER_SCALE);
+    } else training ? body = child(treadmill, 0, 0.432 + dy, 0.18, PI + run * 0.08, 0.15 + Math.abs(run) * 0.025, 0, PLAYER_SCALE / 0.85) : body = mat(P.x, P.y + 0.042 + dy, -P.z, heading, P.moving ? 0.103 : 0, stun * 8, PLAYER_SCALE);
     submit(hero, body), submit(head, child(body, 0, 1.249, 0, sin(clock * 1.74) * 0.054, running ? cos(runPhase * 2) * 0.045 : 0, -run * (running ? 0.065 : 0.056))), submit(tail, child(body, 0, 0.433, -0.257, sin(running ? runPhase * 0.5 : clock * 4) * (running ? 0.32 : 0.198) - 0.49, 0.24 + 0.12 * cos(running ? runPhase * 0.5 : clock * 4)));
     for (let j of [-1, 1])
       submit(arm, child(body, j * 0.361, 0.817, 0, 0, carrying ? -1.039 : run * j * (running ? 0.98 : 0.78), j * 0.13)), submit(foot, child(body, j * 0.154, 0.345, 0, 0, -run * j * (running ? 0.94 : 0.773) + (P.y > 0 || training && mountT < 1 ? j * 0.55 : 0)));
     carrying && submit(bagMesh, child(body, 0.284, 0.583, 0.431, 0.26, 0, -0.25, 0.689), bagTint(carrying.r));
-    for (const b of fieldBags()) {
-      if (b.taken) continue;
-      let y0 = heightAt(b.z), tCol = bagTint(b.r), hs = (0.9 + b.r * 0.11) * (1 + 0.075 * sin(clock * 3.6 + b.id)), sc = 1.18 + b.r * 0.05, spCol = b.r === 5 ? tCol : rgb(hues[b.r] || hues[0]), dots = 2 + b.r * 2;
-      submit(halo, mat(b.x, y0 + 0.079, -b.z, 0, 0, 0, hs), tCol), submit(bagMesh, mat(b.x, y0 + 0.233 + 0.087 * sin(clock * 3.8 + b.id), -b.z, 0.35 * sin(clock * 2.5 + b.id), 0, 0, sc), tCol);
-      for (let i = 0; i < dots; i++) {
-        let a = clock * (1.5 + b.r * 0.2) + i * TAU / dots;
-        submit(dotMesh, mat(b.x + (0.76 + b.r * 0.05) * sin(a), y0 + 0.834 + 0.53 * sin(i * 1.8 + clock * 2), -b.z + (0.76 + b.r * 0.05) * cos(a), clock, 0, clock, 0.84), spCol, !1);
+    for (let w = visMin; w <= visMax; w++) {
+      const bs = fieldBags(w);
+      for (const b of bs) {
+        if (b.taken) continue;
+        let tCol = bagTint(b.r), hs = (0.9 + b.r * 0.11) * (1 + 0.075 * sin(clock * 3.6 + b.id)), sc = 1.18 + b.r * 0.05, spCol = b.r === 5 ? tCol : rgb(hues[b.r] || hues[0]), dots = 2 + b.r * 2;
+        if (submit(halo, mat(b.x, 0.079, -b.z, 0, 0, 0, hs), tCol), submit(bagMesh, mat(b.x, 0.233 + 0.087 * sin(clock * 3.8 + b.id), -b.z, 0.35 * sin(clock * 2.5 + b.id), 0, 0, sc), tCol), w <= cur + 1) for (let i = 0; i < dots; i++) {
+          let a = clock * (1.5 + b.r * 0.2) + i * TAU / dots;
+          submit(dotMesh, mat(b.x + (0.76 + b.r * 0.05) * sin(a), 0.834 + 0.53 * sin(i * 1.8 + clock * 2), -b.z + (0.76 + b.r * 0.05) * cos(a), clock, 0, clock, 0.84), spCol, !1);
+        }
       }
+      drawGuard(guards[w]);
     }
-    if (S.world) drawSentinel();
-    else {
-      let stride = carrying ? sin(clock * 15) : sin(clock * 3) * 0.125, dog = mat(G.x, 0.064 + Math.abs(stride) * 0.083, -G.z, Math.atan2(P.x - G.x, G.z - P.z), carrying ? 0.154 : 0, 0, 1.093 + S.world * 0.022);
-      submit(dogBody, dog, S.world % 3 === 2 ? [0.82, 1.05, 1.63] : [1, 1, 1]);
-      for (let j of [-1, 1]) submit(paw, child(dog, 0.256 * j, 0.426, 0, 0, j * stride * 0.72));
-    }
-    for (let i = 0; i < S.land; i++) {
+    if (carrying && (carrying.w < visMin || carrying.w > visMax) && drawGuard(guards[carrying.w]), P.z < 55) for (let i = 0; i < S.land; i++) {
       let a = plot(i), p = S.plots[i];
       if (!p) continue;
       let s = p.open ? 1 : 0.31 + 0.69 * (1 - p.left / (cfg.grow + p.w * 0.45)), m = mat(a.x, 0.329, -a.z, 0.161 * sin(clock + i), 0, 0.07 * sin(clock * 2 + i), s);
@@ -1228,7 +1329,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       let bCol = p.open ? p.mult === 10 || p.k === 5 ? bagTint(5) : p.mult === 3 ? [1, 0.774, 0.112] : rgb(hues[p.k] || hues[0]) : [0.631, 0.873, 0.238];
       submit(bloom, child(m, 0, 0.907, 0), bCol), p.open && p.k >= 2 && submit(petal, child(m, 0, 0.91, 0)), p.open && p.k >= 4 && submit(halo, mat(a.x, 0.34, -a.z, 0, 0, 0, 0.92 + 0.06 * sin(clock * 4 + i)), bCol, !1);
     }
-    for (let f of fx) submit(dotMesh, mat(f.x, heightAt(f.z) + f.y, -f.z, clock * 6, 0, clock * 5, Math.max(0.1, f.life * 2)), rgb(f.col), !1);
+    for (let f of fx) submit(dotMesh, mat(f.x, f.y, -f.z, clock * 6, 0, clock * 5, Math.max(0.1, f.life * 2)), rgb(f.col), !1);
   }
   function label(t, x, y, col = green) {
     let w = t.length * 15 + 26;
@@ -1244,16 +1345,16 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     at(x, y, 1, () => {
       if (kind === "sound" && (poly([-13, -5, -7, -5, 1, -12, 1, 12, -7, 5, -13, 5], ink), S.sound ? (c.beginPath(), c.arc(1, 0, 11, -1, 1), path(null, ink, 3)) : line([6, -5, 14, 5, 10, 0, 6, 5, 14, -5], ink, 2)), kind === "pause")
         for (let j of [-1, 1]) box(j * 6 - 3, -11, 6, 22, 2, ink);
-      kind === "map" && (poly([-15, -10, -5, -14, 6, -10, 15, -14, 15, 10, 5, 14, -5, 10, -15, 14], "#91d96c", ink, 2), line([-5, -13, -5, 9, 5, 13, 5, -10], ink, 2), dot(5, -5, 5, "#ff7044", ink, 2)), (kind === "shoe" || kind === "shoeRed") && (poly([-13, 3, -5, -10, 3, -6, 7, 0, 15, 3, 15, 9, -14, 9], kind === "shoeRed" ? "#ff4646" : "#ff9854", ink, 2), line([-12, 5, 13, 5], white, 3), line([-14, -5, -9, -5], white, 2)), kind === "refresh" && (c.beginPath(), c.arc(0, 0, 10, 0.35, TAU - 0.55), path(null, "#14768a", 3.2), poly([11, -4, 6, -11, 14, -10], "#14768a"), star(-6, -7, 4.5, gold)), kind === "bag" && (box(-11, -7, 22, 19, 6, "#ed9e39", ink, 2), box(-6, -13, 12, 7, 3, "#ffd673", ink, 2), box(-8, 0, 16, 8, 3, "#ffd673", ink, 1.5));
+      kind === "map" && (poly([-15, -10, -5, -14, 6, -10, 15, -14, 15, 10, 5, 14, -5, 10, -15, 14], "#91d96c", ink, 2), line([-5, -13, -5, 9, 5, 13, 5, -10], ink, 2), dot(5, -5, 5, "#ff7044", ink, 2)), (kind === "shoe" || kind === "shoeRed") && (poly([-13, 3, -5, -10, 3, -6, 7, 0, 15, 3, 15, 9, -14, 9], kind === "shoeRed" ? "#ff4646" : "#ff9854", ink, 2), line([-12, 5, 13, 5], white, 3), line([-14, -5, -9, -5], white, 2)), kind === "refresh" && (c.beginPath(), c.arc(0, 0, 10, 0.35, TAU - 0.55), path(null, "#14768a", 3.2), poly([11, -4, 6, -11, 14, -10], "#14768a"), star(-6, -7, 4.5, gold)), kind === "bag" && (box(-11, -7, 22, 19, 6, "#ed9e39", ink, 2), box(-6, -13, 12, 7, 3, "#ffd673", ink, 2), box(-8, 0, 16, 8, 3, "#ffd673", ink, 1.5)), kind === "home" && poly([-12, 0, 0, -12, 12, 0, 9, 0, 9, 11, -9, 11, -9, 0], "#2e8b57", ink, 2);
     });
   }
   function task() {
-    if (mode === "shop") return S.cleared[S.world] && S.world < 12 && S.speed >= need(S.world + 1) ? "下一座花园已解锁，结束训练打开地图" : "跑步机自动训练中，速度持续提升";
+    if (mode === "shop") return S.cleared[S.world] && S.world < 12 && S.speed >= need(S.world + 1) ? "下一座花园已解锁，结束训练可前往" : "跑步机自动训练中，速度持续提升";
     if (mode === "bag") return "选择背包种袋排序、播种或出售";
     if (mode === "refresh") return "按稀有度刷新农田种袋，再去采集";
-    if (carrying) return "躲开" + realm()[0] + "，跑回蓝线内！";
+    if (carrying) return "躲开" + realms[carrying.w][0] + "，冲回安全线！";
     let ctx = context();
-    return ctx[1] === "steal" ? "长按取袋，放入背包！" : ctx[1] === "train" ? "点击跑步训练，角色自动上机跑步" : ctx[1] === "bagfull" ? "背包已满 (" + S.bags.length + "/" + S.bagCap + ")，去播种或扩建" : S.bags.length ? free() === void 0 ? "田地已满，卖出或扩建 (" + S.bags.length + "/" + S.bagCap + " 袋)" : "背包有 " + S.bags.length + " 袋，去左侧播种" : ripe() >= 0 ? "花苞成熟，去开花领金币" : S.cleared[S.world] && S.world < 12 ? S.speed >= need(S.world + 1) ? "下一座花园已解锁，打开地图" : "去跑步训练，解锁下一座花园" : "前往农田采集种袋，可按稀有度刷新";
+    return ctx[1] === "steal" ? "长按取袋，放入背包！" : ctx[1] === "train" ? "点击跑步训练，角色自动上机跑步" : ctx[1] === "upTrainer" ? "点击牌子或行动键，升级跑步机" : ctx[1] === "bagfull" ? "背包已满 (" + S.bags.length + "/" + S.bagCap + ")，去播种或扩建" : S.bags.length && inHome() ? free() === void 0 ? "田地已满，卖出或扩建 (" + S.bags.length + "/" + S.bagCap + " 袋)" : "背包有 " + S.bags.length + " 袋，去左侧播种" : ripe() >= 0 && inHome() ? "花苞成熟，去开花领金币" : inHome() ? "向前穿梭各色花园，采集种袋" : "躲避泥坑与守卫，亦可继续向前穿梭";
   }
   function drawPopups() {
     for (const u of popups) {
@@ -1265,18 +1366,48 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       }), c.restore();
     }
   }
+  function chaseTension() {
+    if (!carrying || mode) return;
+    const cw = carrying.w, g = guards[cw], distG = Math.hypot(P.x - g.x, P.z - g.z), pulse = 0.72 + 0.28 * sin(clock * (6 + chaseDanger * 14)), alpha = (0.14 + chaseDanger * 0.34) * pulse, edge = 72 + chaseDanger * 48;
+    let gTop = grad(0, edge, "rgba(235,24,20," + alpha + ")", "rgba(235,24,20,0)");
+    c.fillStyle = gTop, c.fillRect(0, 0, W, edge);
+    let gBot = grad(H - edge, edge, "rgba(235,24,20,0)", "rgba(235,24,20," + alpha + ")");
+    c.fillStyle = gBot, c.fillRect(0, H - edge, W, edge);
+    let gL = c.createLinearGradient(0, 0, edge, 0);
+    gL.addColorStop(0, "rgba(235,24,20," + alpha + ")"), gL.addColorStop(1, "rgba(235,24,20,0)"), c.fillStyle = gL, c.fillRect(0, 0, edge, H);
+    let gR = c.createLinearGradient(W - edge, 0, W, 0);
+    if (gR.addColorStop(0, "rgba(235,24,20,0)"), gR.addColorStop(1, "rgba(235,24,20," + alpha + ")"), c.fillStyle = gR, c.fillRect(W - edge, 0, edge, H), chaseDanger > 0.25) {
+      c.save(), c.strokeStyle = "rgba(255,235,225," + chaseDanger * 0.38 * pulse + ")", c.lineWidth = 2.4;
+      for (let i = 0; i < 16; i++) {
+        const ang = i * TAU / 16 + sin(clock * 8 + i) * 0.03, r0 = Math.hypot(W, H) * 0.52, r1 = r0 - (55 + chaseDanger * 75) * (i % 2 ? 0.85 : 1.1);
+        c.beginPath(), c.moveTo(W / 2 + cos(ang) * r0, H / 2 + sin(ang) * r0), c.lineTo(W / 2 + cos(ang) * r1, H / 2 + sin(ang) * r1), c.stroke();
+      }
+      c.restore();
+    }
+    const bw = Math.min(360, W - 280), bx = W / 2 - bw / 2, by = top + 76;
+    box(bx, by, bw, 38, 16, "#2b1214eb", "#ff5544", 2.5);
+    const barX = bx + 16, barW = bw - 32, z0 = zoneStart(cw), span = 25;
+    box(barX, by + 9, barW, 8, 4, "#4d2224"), box(barX, by + 8, 6, 10, 3, "#13e4f2");
+    const pFrac = clamp((P.z - z0) / span, 0, 1), gFrac = clamp((g.z - z0) / span, 0, 1);
+    dot(barX + pFrac * barW, by + 13, 6, "#ffe15a", ink, 1.8), dot(barX + gFrac * barW, by + 13, 7.5, "#ff3b2f", white, 1.8);
+    const msg = distG < 5.5 ? "⚠ 守卫贴近！快跳跃冲刺！" : "快逃向安全线！还剩 " + Math.max(1, Math.ceil(P.z - z0)) + "m";
+    text(msg, W / 2, by + 29, 13, distG < 5.5 ? "#ffda5b" : white);
+  }
   function hud() {
     const t = top, l = safe;
     box(l, t, 173, 48, 22, "#203f36eb", "#fff3c5", 2.5), coin(l + 24, t + 24, 0.95), text(num(S.cash), l + 48, t + 25, 22, white, null, "left"), text("+" + num(income()) + "/秒", l + 160, t + 25, 15, "#baf399", null, "right"), box(l, t + 56, 137, 40, 18, speedPillPulse > 0 ? "#28594cef" : "#203f36df", speedPillPulse > 0 ? "#96ef32" : "#fff3c5", speedPillPulse > 0 ? 2.6 : 2), icon(l + 24, t + 76, "shoe"), text((mode === "shop" ? speed().toFixed(2) : speed().toFixed(1)) + " m/s", l + 83, t + 77, mode === "shop" ? 16 : 18, speedPillPulse > 0 ? "#baf399" : white);
     let m = W / 2;
-    box(m - 169, t, 338, 67, 24, "#173c36e8", "#fffbdd", 2.6), text(S.world + 1 + " / 13   " + worlds[S.world], m, t + 18, 17, "#ffdb73"), text(task(), m, t + 44, 20, white);
+    if (box(m - 169, t, 338, 67, 24, carrying ? "#4a171ae8" : "#173c36e8", carrying ? "#ff7862" : "#fffbdd", 2.6), text(inHome() ? "安全家园" : S.world + 1 + " / 13   " + worlds[S.world], m, t + 18, 17, "#ffdb73"), text(task(), m, t + 44, 19, white), !mode && !carrying && !inHome() && S.world >= 1 && speed() < recSpeed(S.world)) {
+      const bw = Math.min(410, W - 280), bx2 = m - bw / 2, by2 = t + 76;
+      box(bx2, by2 + 2, bw, 36, 18, "#9a5508", ink, 2), box(bx2, by2, bw, 36, 18, "#ffcf42", ink, 2.4), dot(bx2 + 20, by2 + 18, 12, white, ink, 2), text("!", bx2 + 20, by2 + 19, 17, "#d92b21"), box(bx2 + 38, by2 + 6, 136, 24, 11, "#e63b32", ink, 1.8), text(speed().toFixed(1) + " / " + recSpeed(S.world).toFixed(1) + " m/s", bx2 + 106, by2 + 19, 13, white), text("进入【" + worlds[S.world] + "】速度不足！", bx2 + 184, by2 + 19, 14.5, ink, null, "left");
+    }
     let x = W - l;
     if (button(x - 50, t, 49, 46, "", () => panel("pause")), icon(x - 25, t + 23, "pause"), button(x - 108, t, 49, 46, "", () => {
       S.sound = !S.sound, unlock(), sound(650), save();
     }), icon(x - 84, t + 23, "sound"), mode === "shop") return;
     carrying || (button(x - 126, t + 61, 125, 45, "", () => panel("map"), "#ffe395"), icon(x - 100, t + 84, "map"), text("地图", x - 49, t + 85, 20), button(x - 126, t + 117, 125, 45, "", () => {
       shopPage = S.world, panel("atlas");
-    }), sprout(x - 101, t + 148, 0.78), text("图鉴", x - 49, t + 141, 20), button(x - 126, t + 173, 125, 45, "", () => panel("refresh"), "#d4f5ff"), icon(x - 100, t + 196, "refresh"), text("刷新", x - 49, t + 197, 20), button(l, t + 111, 137, 45, "训练扩建", () => panel("shop"), "#fff2bb", 19)), button(l, t + 170, 106, 42, "镜头回正", recenter, "#fffce8", 17);
+    }), sprout(x - 101, t + 148, 0.78), text("图鉴", x - 49, t + 141, 20), button(x - 126, t + 173, 125, 45, "", () => panel("refresh"), "#d4f5ff"), icon(x - 100, t + 196, "refresh"), text("刷新", x - 49, t + 197, 20), inHome() || (button(x - 126, t + 229, 125, 44, "", teleportHome, "#c8f5c4"), icon(x - 100, t + 251, "home"), text("回城", x - 49, t + 252, 19)), button(l, t + 111, 137, 45, "训练扩建", () => panel("shop"), "#fff2bb", 19)), button(l, t + 170, 106, 42, "镜头回正", recenter, "#fffce8", 17);
     let jx = l + 102, jy = H - 111;
     dot(jx, jy, 78, "#143f3850", "#fffde4bd", 3), dot(jx, jy, 65, "#2b60433d", "#253c393a", 2);
     for (let i = 0; i < 4; i++) at(jx, jy, 1, () => poly([-7, -55, 0, -64, 7, -55], "#fffbe5bd"), i * PI / 2);
@@ -1285,8 +1416,8 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     if (dot(ax, ay + 6, 71, "#99552c", ink, 3), dot(ax, ay, 71, held ? "#ffc239" : gold, ink, 3.5), dot(ax, ay, 64, null, "#fff091", 3), a[1] === "seek" || a[1] === "steal") {
       let bi = a[2] >= 0 ? fieldBags()[a[2]] : null;
       sack(ax, ay + 3, 0.73, bi ? rarityBag[bi.r] : "#ed9e39", bi ? hues[bi.r] : "#ffd673");
-    } else a[1] === "home" ? poly([ax - 20, ay - 18, ax, ay - 35, ax + 20, ay - 18, ax + 14, ay - 18, ax + 14, ay, ax - 14, ay, ax - 14, ay - 18], green) : a[1] === "train" ? at(ax, ay - 6, 1.35, () => icon(0, 0, "shoe")) : a[1] === "bagfull" ? at(ax, ay - 8, 1.25, () => icon(0, 0, "bag")) : sprout(ax, ay - 4, 1.1);
-    text(a[0], ax, ay + 24, 22, "#4b361d"), progress > 0 && (c.beginPath(), c.arc(ax, ay, 76, -PI / 2, TAU * progress - PI / 2), path(null, white, 8)), hit(ax - 77, ay - 77, 154, 154, "act");
+    } else a[1] === "home" ? poly([ax - 20, ay - 18, ax, ay - 35, ax + 20, ay - 18, ax + 14, ay - 18, ax + 14, ay, ax - 14, ay, ax - 14, ay - 18], green) : a[1] === "train" || a[1] === "upTrainer" ? at(ax, ay - 6, 1.35, () => icon(0, 0, "shoe")) : a[1] === "bagfull" ? at(ax, ay - 8, 1.25, () => icon(0, 0, "bag")) : sprout(ax, ay - 4, 1.1);
+    text(a[0], ax, ay + 24, 20, "#4b361d"), progress > 0 && (c.beginPath(), c.arc(ax, ay, 76, -PI / 2, TAU * progress - PI / 2), path(null, white, 8)), hit(ax - 77, ay - 77, 154, 154, "act");
     let bx = x - 224, by = H - 80;
     if (dot(bx, by + 5, 48, "#386385", ink, 3), dot(bx, by, 48, "#c9f4ff", ink, 3), line([bx - 12, by - 10, bx, by - 22, bx + 12, by - 10], "#2d6c86", 5), text("跳跃", bx, by + 13, 20), hit(bx - 51, by - 51, 102, 102, jump), !mode) {
       let left = safe + 194, right = W - safe - 278, cx = (left + right) / 2, sz = Math.min(52, Math.floor((right - left - (S.bagCap - 1) * 6) / S.bagCap)), tw = S.bagCap * sz + (S.bagCap - 1) * 6, hx = cx - tw / 2, hy = H - sz - 14;
@@ -1309,10 +1440,8 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
   function overlay() {
     const bagCosts = [120, 420, 1200], bagPrice = S.bagCap >= 8 ? 0 : bagCosts[S.bagCap - 5];
     if (mode === "shop") {
-      let cost = 25 * (S.trainer + 1) ** 2, price = (S.land - 2) ** 2 * 35, dw = Math.min(W - 40, 740), dh = 132, dx = (W - dw) / 2, dy = H - dh - 14, bw = (dw - 80) / 4;
-      if (box(dx, dy + 5, dw, dh, 24, "#27534588", ink, 3), box(dx, dy, dw, dh, 24, "#fffae5f2", ink, 3), text("跑步训练中  ·  Lv." + S.speed + " (" + speed().toFixed(2) + " m/s, +" + spdRate().toFixed(2) + "/s)", dx + 22, dy + 24, 16, green, null, "left"), text("跑步机 Lv." + (S.trainer + 1) + " (×" + (1 + S.trainer * 0.75).toFixed(2) + ")  ·  田地 " + S.land + "/6", dx + dw - 22, dy + 24, 15, ink, null, "right"), box(dx + 22, dy + 44, dw - 44, 20, 10, "#dbdbc3"), S.train > 0 && box(dx + 22, dy + 44, Math.max(14, (dw - 44) * S.train), 20, 10, levelFlash > 0 ? "#ffd84d" : "#68bc63"), text(Math.floor(S.train * 100) + "%", dx + dw / 2, dy + 55, 14, ink), button(dx + 22, dy + 74, bw, 46, "升级跑步机 " + num(cost), () => {
-        S.cash >= cost ? (S.cash -= cost, S.trainer++, burst(4.8, 1, "#96ef32", 20), sound(720), tell("跑步机升级至 Lv." + (S.trainer + 1) + "！"), save()) : tell("金币不足，还差 " + Math.ceil(cost - S.cash) + " 金币");
-      }, "#b6e7a3", 16), button(dx + 34 + bw, dy + 74, bw, 46, S.land >= 6 ? "田地已满 6 块" : "扩建田地 " + price, upgradeLand, "#ffd997", 16), button(dx + 46 + bw * 2, dy + 74, bw, 46, S.bagCap >= 8 ? "背包已满 8 格" : "扩建背包 " + num(bagPrice), () => {
+      let cost = trainerPrice(), price = landPrice(), dw = Math.min(W - 40, 740), dh = 132, dx = (W - dw) / 2, dy = H - dh - 14, bw = (dw - 80) / 4;
+      if (box(dx, dy + 5, dw, dh, 24, "#27534588", ink, 3), box(dx, dy, dw, dh, 24, "#fffae5f2", ink, 3), text("跑步训练中  ·  Lv." + S.speed + " (" + speed().toFixed(2) + " m/s, +" + spdRate().toFixed(2) + "/s)", dx + 22, dy + 24, 16, green, null, "left"), text("跑步机 Lv." + (S.trainer + 1) + " (×" + (1 + S.trainer * 0.75).toFixed(2) + ")  ·  田地 " + S.land + "/6", dx + dw - 22, dy + 24, 15, ink, null, "right"), box(dx + 22, dy + 44, dw - 44, 20, 10, "#dbdbc3"), S.train > 0 && box(dx + 22, dy + 44, Math.max(14, (dw - 44) * S.train), 20, 10, levelFlash > 0 ? "#ffd84d" : "#68bc63"), text(Math.floor(S.train * 100) + "%", dx + dw / 2, dy + 55, 14, ink), button(dx + 22, dy + 74, bw, 46, "升级跑步机 " + num(cost), upgradeTrainer, "#b6e7a3", 16), button(dx + 34 + bw, dy + 74, bw, 46, S.land >= 6 ? "田地已满 6 块" : "扩建田地 " + price, upgradeLand, "#ffd997", 16), button(dx + 46 + bw * 2, dy + 74, bw, 46, S.bagCap >= 8 ? "背包已满 8 格" : "扩建背包 " + num(bagPrice), () => {
         S.bagCap >= 8 || (S.cash >= bagPrice ? (S.cash -= bagPrice, S.bagCap++, sound(720), tell("背包扩建至 " + S.bagCap + " 格！"), save()) : tell("还差 " + Math.ceil(bagPrice - S.cash) + " 金币"));
       }, "#d4ecff", 16), button(dx + 58 + bw * 3, dy + 74, bw, 46, "结束训练", () => panel(""), "#ffda5b", 18), msgT > 0) {
         let mw = Math.min(W - 80, message.length * 20 + 48);
@@ -1321,22 +1450,18 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       return;
     }
     buttons = [];
-    let x = W / 2, y = H / 2 + Math.max(0, (top - 32) * 0.42), w = mode === "refresh" || mode === "bag" || mode === "atlas" ? 756 : 736, h = mode === "refresh" ? 474 : mode === "map" ? 462 : mode === "atlas" ? 446 : mode === "bag" ? 436 : 300;
+    let x = W / 2, y = H / 2 + Math.max(0, (top - 32) * 0.42), w = mode === "refresh" || mode === "bag" || mode === "atlas" ? 756 : 736, h = mode === "refresh" ? 474 : mode === "map" ? 488 : mode === "atlas" ? 446 : mode === "bag" ? 436 : 300;
     c.fillStyle = "rgba(14,38,42,.53)", c.fillRect(0, 0, W, H), box(x - w / 2, y - h / 2 + 7, w, h, 32, "#876339", ink, 4), box(x - w / 2, y - h / 2, w, h, 32, "#fffae5", ink, 4);
     let t = y - h / 2, titles = { map: "花园地图", atlas: "我的植物图鉴", refresh: "农田种袋刷新", bag: "我的背包  (" + S.bags.length + "/" + S.bagCap + ")", pause: "休息一下", lost: "种袋掉啦！", win: "龙息秘境通关！" };
     if (text(titles[mode], x, t + 40, 30, green), ["lost", "win"].includes(mode) || button(x + w / 2 - 66, t + 16, 46, 43, "×", () => panel(""), "#ffe6b2", 30), mode === "map")
-      text("上一园开花并达到所需训练等级即可解锁   ·   当前 Lv." + S.speed, x, t + 82, 18), worlds.forEach((n, i) => {
-        let a = x - 337 + i % 4 * 171, b = t + 112 + Math.floor(i / 4) * 80, ok = access(i);
+      text("也可直接向前奔跑穿梭各区  ·  已解锁区域可一键传送 (当前 Lv." + S.speed + ")", x, t + 80, 16.5), button(x - 337, t + 98, 210, 36, "返回安全家园", teleportHome, "#c8f5c4", 15), worlds.forEach((n, i) => {
+        let a = x - 337 + i % 4 * 171, b = t + 144 + Math.floor(i / 4) * 78, ok = access(i);
         button(a, b, 159, 65, "", () => {
-          if (i === S.world) {
-            panel("");
-            return;
-          }
-          ok && !carrying ? (S.world = i, S.field = null, shopPage = i, reset(), tell("抵达" + n)) : (panel(""), tell(ok ? "请先把手中种袋带回家" : "先在上一园开花，并练到 Lv." + need(i)));
-        }, S.world === i ? "#ffe283" : ok ? "#c1ec9a" : "#e1e2d5"), text(i + 1 + "  " + n, a + 79, b + 21, 17), text(realms[i][0] + " " + guardSpeed(i).toFixed(1) + "m/s · " + (S.world === i ? "当前" : S.cleared[i] ? "已开花" : ok ? "出发" : "Lv." + need(i)), a + 79, b + 47, 12.5, ok ? green : "#67756e");
+          ok && !carrying ? teleportZone(i) : (panel(""), tell(ok ? "请先把手中种袋带回安全线" : "先在上一园开花，并练到 Lv." + need(i)));
+        }, S.world === i ? "#ffe283" : ok ? "#c1ec9a" : "#e1e2d5"), text(i + 1 + "  " + n, a + 79, b + 21, 17), text(realms[i][0] + " " + guardSpeed(i).toFixed(1) + "m/s · " + (S.world === i ? "当前" : S.cleared[i] ? "已开花" : ok ? "传送" : "Lv." + need(i)), a + 79, b + 47, 12.5, ok ? green : "#67756e");
       });
     else if (mode === "refresh") {
-      text("当前农田 5 处种袋   ·   点击卡片直接前往采集", x, t + 76, 17, ink);
+      text("当前 " + worlds[S.world] + " 5 处种袋   ·   点击卡片直接前往采集", x, t + 76, 17, ink);
       const bs = fieldBags();
       for (let i = 0; i < bs.length; i++) {
         let b = bs[i], bx = x - 350 + i * 142, by = t + 96;
@@ -1344,12 +1469,12 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
           b.taken || (panel(""), seekBag(i));
         }, b.taken ? "#e2dfd0" : "#fffdf0", 14), b.taken || box(bx + 2, by + 2, 128, 132, 18, null, rarityBag[b.r], 3), sack(bx + 66, by + 62, 0.68, b.taken ? "#9ea39d" : rarityBag[b.r], b.taken ? "#c2c7c0" : hues[b.r]), text(rarity[b.r] + " · " + crops[b.r], bx + 66, by + 84, 15, b.taken ? "#7b827d" : rarityBg[b.r]), text("×" + rarityMult[b.r] + " (+" + num(bagValue(b.w, b.r)) + "/秒)", bx + 66, by + 105, 13, ink), text(b.taken ? "已采集" : "去采集", bx + 66, by + 124, 13, b.taken ? "#7b827d" : green);
       }
-      text("按保底稀有度刷新农田种袋   ·   当前金币 " + num(S.cash), x, t + 252, 18, green);
+      text("按保底稀有度刷新当前区域种袋   ·   当前金币 " + num(S.cash), x, t + 252, 18, green);
       const tierLabels = ["普通刷新", "稀有+ 刷新 (×3+)", "史诗+ 刷新 (×10+)", "传说+ 刷新 (×35+)", "神话+ 刷新 (×120+)", "至尊刷新 (×450!)"];
       for (let tier = 0; tier < 6; tier++) {
         let gx = x - 348 + tier % 3 * 236, gy = t + 272 + Math.floor(tier / 3) * 68, rc = refreshCost(tier);
         button(gx, gy, 224, 58, "", () => {
-          S.cash >= rc ? (S.cash -= rc, spawnField(tier), sound(760), tell("已刷新" + rarity[tier] + "级农田种袋！")) : tell("金币不足，还差 " + Math.ceil(rc - S.cash) + " 金币");
+          S.cash >= rc ? (S.cash -= rc, spawnField(tier, S.world), sound(760), tell("已刷新" + rarity[tier] + "级农田种袋！")) : tell("金币不足，还差 " + Math.ceil(rc - S.cash) + " 金币");
         }, tier === 0 ? "#e4f2d8" : S.cash >= rc ? rarityBag[tier] : "#e4e2d6"), text(tierLabels[tier], gx + 112, gy + 20, 16, ink), text(rc === 0 ? "免费刷新" : num(rc) + " 金币", gx + 112, gy + 42, 14, tier >= 3 && S.cash >= rc ? "#43200a" : "#2d4a40");
       }
       button(x - 160, t + 414, 320, 44, "前往采集最高稀有度", () => {
@@ -1376,7 +1501,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
           return;
         }
         let q = plot(fi);
-        panel(""), go(q.x + 1.03, q.z - 0.26, "plant:" + fi);
+        teleportHome(), go(q.x + 1.25, q.z - 0.26, "plant:" + fi);
       }, "#b6e7a3", 17), button(x + 6, t + 362, 166, 52, "出售选中", () => {
         if (!S.bags.length) {
           tell("没有可出售的种袋");
@@ -1397,8 +1522,8 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       button(x - 325, t + 61, 94, 44, "上一园", () => shopPage = (shopPage + 12) % 13), button(x + 231, t + 61, 94, 44, "下一园", () => shopPage = (shopPage + 1) % 13), text("发现 " + Object.keys(S.seen).length + "/78   ·   永久产金 +" + Object.keys(S.seen).length * 3 + "%", x, t + 328, 21), text("金色 ×3   彩虹 ×10     ·     靠近已开花植物，长按卖出", x, t + 382, 18);
     } else {
       let lost = mode === "lost", win = mode === "win";
-      text(lost ? "守卫追上了你，已种下的植物都还在。" : win ? "转生保留图鉴，永久提升 25% 产金和 15% 训练效率。" : "找到种袋，长按取走，再跑回蓝线内存入背包。", x, t + 104, 21), text(lost ? "试试早点往回跑，跳过泥坑。" : "带回 " + S.delivered + " 袋   ·   发现 " + Object.keys(S.seen).length + " 种植物   ·   转生 " + S.stars + " 次", x, t + 148, 18, green), button(x - 282, t + 198, 264, 62, lost ? "再试一次" : "继续游戏", () => lost ? reset() : panel(""), "#ffda5b", 23), button(x + 18, t + 198, 264, 62, win ? "转生并重新出发" : lost ? "先去训练" : "回家（放弃追逐）", () => {
-        win && Object.assign(S, { cash: 0, speed: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, cleared: {}, train: 0, stars: S.stars + 1 }), reset(), lost && panel("shop");
+      text(lost ? "守卫追上了你，已种下的植物都还在。" : win ? "转生保留图鉴，永久提升 25% 产金和 15% 训练效率。" : "找到种袋，长按取走，再冲回安全线内存入背包。", x, t + 104, 21), text(lost ? "试试早点往回跑，或先升级跑步机提升速度！" : "带回 " + S.delivered + " 袋   ·   发现 " + Object.keys(S.seen).length + " 种植物   ·   转生 " + S.stars + " 次", x, t + 148, 18, green), button(x - 282, t + 198, 264, 62, lost ? "再试一次" : "继续游戏", () => lost ? reset(!0) : panel(""), "#ffda5b", 23), button(x + 18, t + 198, 264, 62, win ? "转生并重新出发" : lost ? "回家去训练" : "回到家园", () => {
+        win && Object.assign(S, { cash: 0, speed: 0, trainer: 0, land: 3, bagCap: 5, world: 0, bags: [], plots: [], field: null, fields: {}, cleared: {}, train: 0, stars: S.stars + 1 }), reset(!1), lost && panel("shop");
       }, "#c0e8aa", 20);
     }
     if (msgT > 0) {
@@ -1407,7 +1532,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     }
   }
   function recenter() {
-    camGoal = null, mode === "shop" ? (yaw = 2.28, pitch = 0.25, zoom = 4.85) : (yaw = 0, pitch = S.world ? 0.242 : 0.374, zoom = S.world ? 8.3 : 7.55), pan = pinch = null;
+    camGoal = null, mode === "shop" ? (yaw = 2.25, pitch = 0.28, zoom = 6.2) : (yaw = 0, pitch = 0.42, zoom = 11.5), pan = pinch = null;
   }
   let worldHits = [];
   function markers() {
@@ -1415,14 +1540,15 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     function marker(t, x, z, height, col, fn) {
       let q = project(x, z, height);
       for (let k = 0; k < 4 && worldHits.some((u) => Math.abs(q.x - u.x) < 96 && Math.abs(q.y - u.y) < 32); k++) q.y -= 34;
-      return !q.visible || q.y < top + 87 || q.y > H - 80 || q.x < 90 || q.x > W - 90 || q.x < safe + 165 && q.y < top + 225 || q.x > W - safe - 147 && q.y < top + 226 ? !1 : (label(t, q.x, q.y, col), poly([q.x - 7, q.y + 16, q.x + 7, q.y + 16, q.x, q.y + 24], white), fn && worldHits.push({ x: q.x, y: q.y, fn }), !0);
+      return !q.visible || q.y < top + 87 || q.y > H - 80 || q.x < 90 || q.x > W - 90 || q.x < safe + 165 && q.y < top + 225 || q.x > W - safe - 147 && q.y < top + 265 ? !1 : (label(t, q.x, q.y, col), poly([q.x - 7, q.y + 16, q.x + 7, q.y + 16, q.x, q.y + 24], white), fn && worldHits.push({ x: q.x, y: q.y, fn }), !0);
     }
     const bs = fieldBags();
     if (carrying) {
-      let d = Math.ceil(dist(0, 2.15));
-      if (!marker("安全区  " + d + "m", 0, 2.15, 1.08, "#057e86", () => go(0, 0.15, "home")) && d > 1) {
-        const a = Math.atan2(-P.x, 2.15 - P.z) - yaw, bx = W / 2, by = H - 135;
-        box(bx - 86, by - 20, 172, 40, 20, "#153932dd", white, 2), at(bx - 61, by, 1, () => poly([0, -13, 10, 10, 0, 6, -10, 10], gold), a), text("安全区 " + d + "m", bx + 13, by, 18, white);
+      const safeZ = zoneStart(carrying.w);
+      let d = Math.max(1, Math.ceil(P.z - safeZ));
+      if (!marker("安全线  " + d + "m", 0, safeZ, 1.08, "#057e86", () => go(0, safeZ - 1.8, "home")) && d > 1) {
+        const a = Math.atan2(-P.x, safeZ - P.z) - yaw, bx = W / 2, by = H - 135;
+        box(bx - 86, by - 20, 172, 40, 20, "#153932dd", white, 2), at(bx - 61, by, 1, () => poly([0, -13, 10, 10, 0, 6, -10, 10], gold), a), text("安全线 " + d + "m", bx + 13, by, 18, white);
       }
     } else {
       let anyVis = !1;
@@ -1441,30 +1567,41 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         }
       }
     }
-    function signCard(x, y, w, h, fn) {
-      box(x - w / 2, y - h / 2 + 3, w, h, 12, "#5d351a", "#3a2110", 2.2), box(x - w / 2, y - h / 2, w, h, 12, "#f7dfad", "#734424", 2.6), fn && worldHits.push({ x, y, hw: w / 2 + 4, hh: h / 2 + 4, fn });
+    function signCard(x, y, w, h, sc, fn) {
+      at(x, y, sc, () => {
+        box(-w / 2, -h / 2 + 3, w, h, 12, "#5d351a", "#3a2110", 2.2), box(-w / 2, -h / 2, w, h, 12, "#f7dfad", "#734424", 2.6);
+      }), fn && worldHits.push({ x, y, hw: w * sc / 2 + 4, hh: h * sc / 2 + 4, fn });
     }
-    if (!carrying && P.z < 7.5) {
-      let sq = project(landSign.x, landSign.z, 1.48);
-      if (sq.visible && sq.y > top + 82 && sq.y < H - 84 && sq.x > safe + 150 && sq.x < W - safe - 90) {
-        let price = landPrice(), canBuy = S.land < 6 && S.cash >= price;
-        signCard(sq.x, sq.y, 138, 64, upgradeLand), text("扩建田地 " + S.land + "/6", sq.x, sq.y - 15, 14, "#5a3319"), box(sq.x - 59, sq.y - 1, 118, 26, 9, S.land >= 6 ? "#8ed37c" : canBuy ? "#6ee05e" : "#ead8ad", ink, 1.8), text(S.land >= 6 ? "已满 6 块" : canBuy ? "升级 · " + num(price) + " 金币" : "需 " + num(price) + " 金币", sq.x, sq.y + 12, 12.5, S.land >= 6 || canBuy ? white : "#5a3319", S.land >= 6 || canBuy ? "#1f5e24" : null);
+    if (!carrying && P.z < 18) {
+      let sq = project(landSign.x, landSign.z, 1.78);
+      if (sq.visible && sq.d < 36 && sq.y > top + 82 && sq.y < H - 84 && sq.x > safe + 145 && sq.x < W - safe - 135) {
+        const sc = clamp(11.5 / sq.d, 0.72, 1.15), price = landPrice(), canBuy = S.land < 6 && S.cash >= price;
+        signCard(sq.x, sq.y, 154, 78, sc, upgradeLand), at(sq.x, sq.y, sc, () => {
+          text("农田 Lv." + (S.land - 2) + " (" + S.land + "/6)", 0, -22, 14, "#5a3319"), text(S.land < 6 ? "升级至 Lv." + (S.land - 1) + " (+1 块田)" : "已达最高等级", 0, -5, 11.5, "#784826"), box(-64, 6, 128, 26, 9, S.land >= 6 ? "#8ed37c" : canBuy ? "#4bd44b" : "#ead8ad", ink, 1.8), S.land < 6 && canBuy && coin(-44, 19, 0.52), text(S.land >= 6 ? "已满级" : num(price) + " 金币", S.land < 6 && canBuy ? 8 : 0, 19, 12.5, S.land >= 6 || canBuy ? white : "#5a3319", S.land >= 6 || canBuy ? "#1f5e24" : null);
+        });
+      }
+      let tq = project(treadmillSign.x, treadmillSign.z, 1.78);
+      if (tq.visible && tq.d < 36 && tq.y > top + 82 && tq.y < H - 84 && tq.x > safe + 145 && tq.x < W - safe - 135) {
+        const sc = clamp(11.5 / tq.d, 0.72, 1.15), cost = trainerPrice(), canBuy = S.cash >= cost;
+        signCard(tq.x, tq.y, 154, 78, sc, upgradeTrainer), at(tq.x, tq.y, sc, () => {
+          text("跑步机 Lv." + (S.trainer + 1), 0, -22, 14, "#5a3319"), text("下级 Lv." + (S.trainer + 2) + " · ×" + (1 + (S.trainer + 1) * 0.75).toFixed(2), 0, -5, 11.5, "#784826"), box(-64, 6, 128, 26, 9, canBuy ? "#4bd44b" : "#ead8ad", ink, 1.8), canBuy && coin(-44, 19, 0.52), text(num(cost) + " 金币", canBuy ? 8 : 0, 19, 12.5, canBuy ? white : "#5a3319", canBuy ? "#1f5e24" : null);
+        });
       }
     }
-    if (!carrying && P.z < 9.5) {
-      let pq = project(portalSign.x, portalSign.z, 1.82);
-      if (pq.visible && pq.y > top + 82 && pq.y < H - 84 && pq.x > safe + 150 && (pq.x < W - safe - 135 || pq.y > top + 245))
-        if (signCard(pq.x, pq.y, 166, 78, enterNextWorld), S.world < 12) {
-          let nw = S.world + 1, ok = access(nw);
-          text("下一站 · " + worlds[nw], pq.x, pq.y - 23, 14, "#ffe15a", "#4d2710"), text(realms[nw][0] + " 速度 " + guardSpeed(nw).toFixed(1) + " m/s", pq.x, pq.y - 3, 12, "#3c2818"), box(pq.x - 71, pq.y + 9, 142, 24, 8, ok ? "#62d65b" : "#e25d4c", ink, 1.8), text(ok ? "点击直接前往 →" : "需 " + needSpeed(nw).toFixed(1) + " m/s (Lv." + need(nw) + ")", pq.x, pq.y + 21, 11.5, white);
-        } else
-          text("终极花园 · 龙息秘境", pq.x, pq.y - 20, 13.5, "#ffe15a", "#4d2710"), text("赤焰巨龙 " + guardSpeed(12).toFixed(1) + " m/s", pq.x, pq.y, 12, "#3c2818"), box(pq.x - 64, pq.y + 11, 128, 22, 8, "#ffd97a", ink, 1.8), text("打开地图切换", pq.x, pq.y + 22, 12, ink);
+    for (let w = Math.max(1, S.world); w <= Math.min(12, S.world + 2); w++) {
+      let gq2 = project(0, zoneStart(w), 3.65);
+      if (gq2.visible && gq2.d < 78 && gq2.y > top + 68 && gq2.y < H - 84 && gq2.x > safe + 100 && gq2.x < W - safe - 100) {
+        const sc = clamp(16 / gq2.d, 0.48, 1.05), ok = speed() >= recSpeed(w);
+        at(gq2.x, gq2.y, sc, () => {
+          box(-90, -33, 180, 72, 12, "#5d351a", "#3a2110", 2.2), box(-90, -36, 180, 72, 12, "#c98c4b", "#6b3e1f", 2.6), text(worlds[w], 0, -18, 17, "#ffe15a", "#4d2710"), text("推荐速度 " + recSpeed(w).toFixed(1) + " m/s", 0, 4, 13.5, ok ? "#74ff6b" : "#ff4a3d", "#2b140d"), gq2.d < 42 && text(realms[w][0] + " · " + guardSpeed(w).toFixed(1) + " m/s", 0, 23, 11.5, "#fff5d6", "#4d2710");
+        }), worldHits.push({ x: gq2.x, y: gq2.y, hw: 90 * sc, hh: 36 * sc, fn: () => go(0, zoneStart(w) + 3.5, "") });
+      }
     }
-    if (!carrying && P.z < 7) {
-      marker("我的田园", -5.4, 1.45, 1.98, green, () => {
+    if (!carrying && P.z < 12) {
+      marker("我的田园", -8.8, 1.45, 1.98, green, () => {
         S.bags.length || ripe() >= 0 ? action() : panel("bag");
-      }), marker("跑步训练", 4.8, 1, 2.3, "#215c77", () => {
-        dist(4.8, 1) < 2.35 ? panel("shop") : go(3.55, 0.35, "train");
+      }), marker("跑步训练", treadmillPos.x, treadmillPos.z, 2.3, "#215c77", () => {
+        dist(treadmillPos.x, treadmillPos.z) < 2.5 ? panel("shop") : go(treadmillPos.x - 1.45, treadmillPos.z - 0.7, "train");
       });
       for (let i = 0; i < S.land; i++) {
         let p = S.plots[i];
@@ -1473,10 +1610,17 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         q.visible && q.y > top + 90 && q.y < H - 115 && text(p.open ? "+" + num(p.value) + "/秒" : p.left > 0 ? Math.ceil(p.left) + "s" : "开花！", q.x, q.y, 17, white, ink);
       }
     }
-    let gq = project(G.x, G.z, 2.85 + S.world * 0.05);
+    const gObj = carrying ? guards[carrying.w] : guards[S.world], gLabelH = 3.5 + gObj.w * 0.14;
+    let gq = project(gObj.x, gObj.z, gLabelH);
     for (let k = 0; k < 3 && worldHits.some((u) => Math.abs(gq.x - u.x) < 104 && Math.abs(gq.y - u.y) < 32); k++)
       gq.y - 34 > top + 86 ? gq.y -= 34 : gq.y += 34;
-    gq.visible && gq.y > top + 80 && gq.y < H - 80 && (carrying ? label("! 追击 " + guardSpeed().toFixed(1) + " m/s", gq.x, gq.y, "#e63422") : label(realm()[0] + " " + guardSpeed().toFixed(1) + " m/s", gq.x, gq.y, speed() < guardSpeed() + 0.35 ? "#b83227" : "#4e3d36")), flash > 0 && (c.fillStyle = "rgba(255,65,42," + flash * 0.37 + ")", c.fillRect(0, 0, W, H));
+    if (gq.visible && gq.y > top + 80 && gq.y < H - 80)
+      if (carrying) {
+        const distG = Math.hypot(P.x - gObj.x, P.z - gObj.z), jx = distG < 6 ? sin(clock * 35) * 3 : 0;
+        label("! 追击中 " + distG.toFixed(1) + "m", gq.x + jx, gq.y, "#e62218"), text("!", gq.x + jx, gq.y - 28, 28, "#ff3528", white);
+      } else
+        label(realms[gObj.w][0] + " " + guardSpeed(gObj.w).toFixed(1) + " m/s", gq.x, gq.y, speed() < guardSpeed(gObj.w) + 0.35 ? "#b83227" : "#4e3d36");
+    chaseTension(), flash > 0 && (c.fillStyle = "rgba(255,65,42," + flash * 0.37 + ")", c.fillRect(0, 0, W, H));
   }
   function render(dt) {
     worldFrame(dt), c.setTransform(scale * ratio, 0, 0, scale * ratio, 0, 0), c.clearRect(0, 0, W + 2, H + 2), c.lineJoin = "round", c.lineCap = "round", buttons = [], markers(), hud(), drawPopups(), mode && overlay(), screen(layer);
@@ -1499,26 +1643,26 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
         return;
       }
     }
-    if (!carrying && near(landSign.x, landSign.z, 1.1, 48)) {
+    if (!carrying && near(landSign.x, landSign.z, 1.45, 52)) {
       upgradeLand();
       return;
     }
-    if (!carrying && near(portalSign.x, portalSign.z, 1.5, 62)) {
-      enterNextWorld();
+    if (!carrying && near(treadmillSign.x, treadmillSign.z, 1.45, 52)) {
+      upgradeTrainer();
       return;
     }
-    if (!carrying && (near(4.8, 1, 0.6, 68) || near(4.8, 1, 1.5, 58))) {
-      dist(4.8, 1) < 2.35 ? panel("shop") : go(3.55, 0.35, "train");
+    if (!carrying && (near(treadmillPos.x, treadmillPos.z, 0.6, 68) || near(treadmillPos.x, treadmillPos.z, 1.5, 58))) {
+      dist(treadmillPos.x, treadmillPos.z) < 2.5 ? panel("shop") : go(treadmillPos.x - 1.45, treadmillPos.z - 0.7, "train");
       return;
     }
     if (!carrying) for (let i = 0; i < S.land; i++) {
       let a = plot(i), p = S.plots[i];
-      if (Math.abs(q.x - a.x) < 1.1 && Math.abs(-q.z - a.z) < 1.12 || p && near(a.x, a.z, 1, 33)) {
-        go(a.x + 0.99, a.z - 0.26, p ? p.open ? "" : "open:" + i : "plant:" + i), p && p.open && tell("靠近后长按卖出，可得 " + p.value * 12 + " 金币");
+      if (Math.abs(q.x - a.x) < 1.2 && Math.abs(-q.z - a.z) < 1.2 || p && near(a.x, a.z, 1, 33)) {
+        go(a.x + 1.25, a.z - 0.26, p ? p.open ? "" : "open:" + i : "plant:" + i), p && p.open && tell("靠近后长按卖出，可得 " + p.value * 12 + " 金币");
         return;
       }
     }
-    go(clamp(q.x, -9, 9), clamp(-q.z, -3.5, D() + 4.5));
+    go(clamp(q.x, -WORLD_HALF_W, WORLD_HALF_W), clamp(-q.z, -10.2, zoneEnd(12) - 1.5));
   }
   function down(id, px, py) {
     unlock();
@@ -1549,7 +1693,7 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
       if (pinch) {
         let p = id === pinch.id ? pinch : id === pan.id ? pan : null;
         if (!p) return;
-        p.x = x, p.y = y, camGoal = null, zoom = clamp(pinch.zoom * pinch.base / Math.max(1, Math.hypot(pinch.x - pan.x, pinch.y - pan.y)), 3.15, 11);
+        p.x = x, p.y = y, camGoal = null, zoom = clamp(pinch.zoom * pinch.base / Math.max(1, Math.hypot(pinch.x - pan.x, pinch.y - pan.y)), 4.5, 18);
         return;
       }
       pan.id === id && (!pan.drag && Math.hypot(x - pan.x0, y - pan.y0) < 5 || (pan.drag = !0, camGoal = null, yaw -= (x - pan.x) * 6e-3, pitch = clamp(pitch + (y - pan.y) * 4e-3, 0.075, 1.27), pan.x = x, pan.y = y));
@@ -1569,24 +1713,24 @@ void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*
     }
     if (!keys[k]) {
       if (keys[k] = 1, unlock(), k === "p" || k === "escape") {
-        mode === "lost" || mode === "win" ? reset() : panel(mode ? "" : "pause");
+        mode === "lost" || mode === "win" ? reset(mode === "lost") : panel(mode ? "" : "pause");
         return;
       }
       if (mode === "shop") {
-        k === "c" ? camGoal = { yaw: 2.28, pitch: 0.25, zoom: 4.85 } : ["enter", "e", "w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) && panel("");
+        k === "c" ? camGoal = { yaw: 2.25, pitch: 0.28, zoom: 6.2 } : ["enter", "e", "w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) && panel("");
         return;
       }
       if (mode) {
-        k === "enter" && (mode === "lost" ? reset() : panel(""));
+        k === "enter" && (mode === "lost" ? reset(!0) : panel(""));
         return;
       }
       k === "c" && recenter(), k === "e" && action(), k === " " && jump(), k === "m" && !carrying && panel("map"), k === "b" && !carrying && panel("bag"), k === "f" && !carrying && panel("refresh"), k >= "1" && k <= "8" && S.bags[+k - 1] && (selectedBag = +k - 1);
     }
   }
   function state() {
-    return { camera: { yaw, pitch, zoom, eye: [eye.x, eye.y, eye.z] }, selfId: "player-1", players: { "player-1": { connected: !0, x: P.x, y: P.y, z: P.z } }, phase: contextLost ? "loading" : mode === "lost" ? "lost" : mode === "win" ? "won" : mode || "playing", result: mode || null, carrying: !!carrying, carriedBag: carrying, bag: S.bags.length ? S.bags[clamp(selectedBag, 0, S.bags.length - 1)].w : null, bags: S.bags.slice(), bagCap: S.bagCap, selectedBag, fieldBags: fieldBags().map((b) => ({ ...b })), popups: popups.length, world: S.world, guardian: realm()[0], guardSpeed: guardSpeed(), obstacles: obstacles().length, land: S.land, landCost: landPrice(), landmark: realm()[1], elevation: heightAt(P.z), cash: S.cash, plots: S.plots, level: S.speed, delivered: S.delivered, action: context()[0], income: income(), sound: S.sound, train: S.train, training: mode === "shop", speed: speed() };
+    return { camera: { yaw, pitch, zoom, eye: [eye.x, eye.y, eye.z] }, selfId: "player-1", players: { "player-1": { connected: !0, x: P.x, y: P.y, z: P.z } }, phase: contextLost ? "loading" : mode === "lost" ? "lost" : mode === "win" ? "won" : mode || "playing", result: mode || null, carrying: !!carrying, carriedBag: carrying, bag: S.bags.length ? S.bags[clamp(selectedBag, 0, S.bags.length - 1)].w : null, bags: S.bags.slice(), bagCap: S.bagCap, selectedBag, fieldBags: fieldBags().map((b) => ({ ...b })), popups: popups.length, world: S.world, guardian: realms[S.world][0], guardSpeed: guardSpeed(), obstacles: obstacles().length, land: S.land, landCost: landPrice(), trainer: S.trainer, trainerCost: trainerPrice(), tooSlow: !inHome() && S.world >= 1 && speed() < recSpeed(S.world), chaseDanger, zoneStart: zoneStart(S.world), inHome: inHome(), landmark: realms[S.world][1], elevation: 0, cash: S.cash, plots: S.plots, level: S.speed, delivered: S.delivered, action: context()[0], income: income(), sound: S.sound, train: S.train, training: mode === "shop", speed: speed() };
   }
-  const api = { getState: state, getStats: () => ({ fps: Math.round(1 / dtAvg), drawCalls: draws, triangles: tris, entities: 50 + fx.length, tick }), sendAction: (a) => (a.type === "restart" && reset(), a.type === "act" && action(), a.type === "release" && (held = !1), a.type === "jump" && jump(), state()), runSelfTests: () => ({ finite: [P.x, P.z, S.cash, heightAt(P.z), eye.x, eye.y, eye.z].every(Number.isFinite), bounded: Math.abs(P.x) <= 9.2, validLand: S.land >= 3 && S.land <= 6, validBag: S.bags.length <= S.bagCap, validField: fieldBags().length === 5, noDoubleBag: !carrying || S.bags.length < S.bagCap }), tuning: { get: () => ({ ...cfg }), set: (v) => {
+  const api = { getState: state, getStats: () => ({ fps: Math.round(1 / dtAvg), drawCalls: draws, triangles: tris, entities: 50 + fx.length, tick }), sendAction: (a) => (a.type === "restart" && reset(), a.type === "act" && action(), a.type === "release" && (held = !1), a.type === "jump" && jump(), state()), runSelfTests: () => ({ finite: [P.x, P.z, S.cash, heightAt(P.z), eye.x, eye.y, eye.z].every(Number.isFinite), bounded: Math.abs(P.x) <= WORLD_HALF_W + 0.5, validLand: S.land >= 3 && S.land <= 6, validBag: S.bags.length <= S.bagCap, validField: fieldBags().length === 5, noDoubleBag: !carrying || S.bags.length < S.bagCap }), tuning: { get: () => ({ ...cfg }), set: (v) => {
     for (let k in cfg) Number.isFinite(v[k]) && v[k] > 0 && (cfg[k] = v[k]);
   } } };
   function hide() {

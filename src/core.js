@@ -14,11 +14,32 @@ const hues=['#7bd455','#3fa9ff','#b86bff','#ffb71b','#ff4d8d','#3cf5e0'];
 const rarityBg=['#3f7a38','#1f65a8','#6a34a6','#b36a00','#a81d55','#0d8a8a'];
 const rarityBag=['#f0b35e','#4ab3ff','#c278ff','#ffd038','#ff4f93','#5ef5eb'];
 const rarityWeights=[46,26,15,8,3.8,1.2];
-const cfg={speed:5.8,guard:4.25,hold:.62,grow:6,jump:1.13,carry:.90};
+const cfg={speed:7.4,guard:5.4,hold:.62,grow:6,jump:1.25,carry:.92};
+const SAFE_Z=4.0, ZONE_LEN=28, WORLD_HALF_W=15.5, FENCE_X=16.2, GATE_HALF_W=5.8, PLAYER_SCALE=.65;
+const zoneStart=w=>SAFE_Z+w*ZONE_LEN;
+const zoneEnd=w=>zoneStart(w)+ZONE_LEN;
+const zoneAt=z=>z<SAFE_Z?0:clamp(Math.floor((z-SAFE_Z)/ZONE_LEN),0,12);
+const inHome=()=>P.z<SAFE_Z;
 let nextBagId=1;
-let S={cash:0,speed:0,trainer:0,land:3,bagCap:5,world:0,bags:[],plots:[],field:null,seen:{},cleared:{},stars:0,sound:true,delivered:0,train:0};
-try{const old=WX?wx.getStorageSync(key):localStorage.getItem(key);if(old){const d=JSON.parse(old);Object.assign(S,d);if(!Array.isArray(d.bags)){S.bags=d.bag!==null&&d.bag!==undefined?[{w:d.bag,r:0}]:[]}delete S.bag;S.bagCap=clamp(S.bagCap||5,5,8);if(S.field&&S.field.w!==S.world)S.field=null;if(S.field&&Array.isArray(S.field.bags))for(const b of S.field.bags)nextBagId=Math.max(nextBagId,(b.id||0)+1)}}catch(e){}
-function save(){try{const v=JSON.stringify(S);if(WX)wx.setStorageSync(key,v);else localStorage.setItem(key,v)}catch(e){}}
+let S={cash:0,speed:0,trainer:0,land:3,bagCap:5,world:0,bags:[],plots:[],field:null,fields:{},seen:{},cleared:{},stars:0,sound:true,delivered:0,train:0};
+try{
+ const old=WX?wx.getStorageSync(key):localStorage.getItem(key);
+ if(old){
+  const d=JSON.parse(old);
+  Object.assign(S,d);
+  if(!Array.isArray(d.bags)){S.bags=d.bag!==null&&d.bag!==undefined?[{w:d.bag,r:0}]:[]}
+  delete S.bag;
+  S.bagCap=clamp(S.bagCap||5,5,8);
+  S.world=clamp(S.world||0,0,12);
+  if(!S.fields||typeof S.fields!=='object')S.fields={};
+  if(S.field&&typeof S.field.w==='number'&&Array.isArray(S.field.bags)&&!S.fields[S.field.w])S.fields[S.field.w]=S.field;
+  for(const k in S.fields){
+   const f=S.fields[k];
+   if(f&&Array.isArray(f.bags))for(const b of f.bags)nextBagId=Math.max(nextBagId,(b.id||0)+1);
+  }
+ }
+}catch(e){}
+function save(){S.field=S.fields[S.world]||null;try{const v=JSON.stringify(S);if(WX)wx.setStorageSync(key,v);else localStorage.setItem(key,v)}catch(e){}}
 function resize(){
  const info=WX?(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()):{windowWidth:innerWidth,windowHeight:innerHeight,pixelRatio:devicePixelRatio};
  const w=Math.max(1,info.windowWidth),h=Math.max(1,info.windowHeight);ratio=Math.min(2,info.pixelRatio||1,1920/w,1200/h);scale=Math.min(h/600,w/940);W=w/scale;H=h/scale;
@@ -34,19 +55,27 @@ function resize(){
  safe=Math.min(Math.max(20,(((info.safeArea&&info.safeArea.left)||0)+insetSide)/scale+8),Math.max(20,(W-740)/2));
 }
 resize();
-const P={x:0,z:0,y:0,vy:0,face:1,step:0,moving:false},G={x:4,z:14};
+const P={x:0,z:S.world>0?zoneStart(S.world)+2.2:-1.2,y:0,vy:0,face:1,step:0,moving:false};
+const guards=Array.from({length:13},(_,w)=>({w,x:[.5,-2.5,2.5,0,3,-3][w%6]+2.5,z:zoneStart(w)+23.8,state:'patrol',swing:0,stepT:0,alertT:0}));
+const G={get x(){return guards[carrying?carrying.w:S.world].x},set x(v){guards[carrying?carrying.w:S.world].x=v},get z(){return guards[carrying?carrying.w:S.world].z},set z(v){guards[carrying?carrying.w:S.world].z=v}};
 let carrying=null,progress=0,stun=0,auto='',guardDelay=0,holdTarget='',walkT=0,shopPage=0;
 let beltPos=0,runPhase=0,mountT=1,mountFrom=null,camGoal=null,savedCam=null,trainFxT=0,levelFlash=0;
-let selectedBag=0,popups=[],speedPopT=0,speedPillPulse=0;
-const D=()=>12+S.world*.94, sx=()=>[1.22,-2,2,0,2.5,-2.5][S.world%6],speed=()=>cfg.speed+(S.speed+S.train)*.34+S.stars*.5;
-const spdRate=()=>(1+S.trainer*.75)*(1+S.stars*.15)*.34/(3.8+S.speed*.24);
+let selectedBag=0,popups=[],speedPopT=0,speedPillPulse=0,chaseDanger=0,camShake=0,heartbeatT=0;
+const D=()=>zoneEnd(S.world);
+const sx=(w=S.world)=>[.5,-2.5,2.5,0,3,-3][w%6];
+const speed=()=>cfg.speed+(S.speed+S.train)*.45+S.stars*.6;
+const spdRate=()=>(1+S.trainer*.75)*(1+S.stars*.15)*.45/(3.8+S.speed*.24);
 const bagValue=(w,r,mult=1)=>Math.round((2+w*3)*rarityMult[r]*mult);
 const refreshCost=minR=>minR===0?0:[0,20,80,300,1000,3500][minR]*(1+S.world);
-const landSign={x:-1.90,z:.30},portalSign={x:4.6,z:3.4};
-const guardSpeed=(w=S.world)=>cfg.guard+w*.78;
+const landSign={x:-3.5,z:1.5},treadmillPos={x:5.6,z:.4},treadmillSign={x:8.5,z:1.5};
+const guardSpeed=(w=S.world)=>cfg.guard+w*1.45;
+const recSpeed=w=>w===0?cfg.speed:guardSpeed(w)+1.35;
+const trainerPrice=()=>25*(S.trainer+1)**2;
 const landPrice=()=>S.land>=6?0:(S.land-2)**2*35;
-const needSpeed=i=>cfg.speed+need(i)*.34;
-const plot=i=>({x:-3.25-(i%3)*2.35,z:1.45-Math.floor(i/3)*2.5}),dist=(x,z)=>Math.hypot(P.x-x,P.z-z),need=i=>i*2;
+const need=i=>i*2;
+const needSpeed=i=>cfg.speed+need(i)*.45;
+const plot=i=>({x:-6-(i%3)*2.85,z:1.6-Math.floor(i/3)*2.95});
+const dist=(x,z)=>Math.hypot(P.x-x,P.z-z);
 const income=()=>S.plots.reduce((a,p)=>a+(p&&p.open?p.value:0),0)*(1+Object.keys(S.seen).length*.03+S.stars*.25);
 const free=()=>Array.from({length:S.land},(_,i)=>i).find(i=>!S.plots[i]);
 const ripe=()=>S.plots.findIndex(p=>p&&!p.open&&p.left<=0);
@@ -56,13 +85,14 @@ function pickTier(from=0){
  for(let i=0;i<ws.length;i++){r-=ws[i];if(r<=0)return from+i}
  return 5
 }
-function spawnField(minR=0){
- const end=D(),pts=[
-  {z:end-3.2,x:confine(route(end-3.2).x-Math.min(2.8,route(end-3.2).w-1.1),end-3.2)},
-  {z:end-2.6,x:confine(route(end-2.6).x+Math.min(2.8,route(end-2.6).w-1.1),end-2.6)},
-  {z:end-.6,x:confine(sx(),end-.6)},
-  {z:end,x:confine(sx()-3.0,end)},
-  {z:end+.2,x:confine(sx()+2.5,end+.2)}
+function spawnField(minR=0,w=S.world){
+ const z0=zoneStart(w);
+ const pts=[
+  {x:-4.6,z:z0+14.2},
+  {x:4.6,z:z0+14.8},
+  {x:0,z:z0+17.5},
+  {x:-4.2,z:z0+20.5},
+  {x:4.2,z:z0+20.8}
  ];
  let rolls=[];
  for(let i=0;i<5;i++){
@@ -71,30 +101,35 @@ function spawnField(minR=0){
   else rolls.push(pickTier(minR>=4?2:Math.max(0,minR-2)));
  }
  rolls.sort((a,b)=>a-b);
- S.field={w:S.world,bags:pts.map((pt,idx)=>({id:nextBagId++,x:pt.x,z:pt.z,w:S.world,r:rolls[idx],taken:false}))};
+ S.fields[w]={w,bags:pts.map((pt,idx)=>({id:nextBagId++,x:pt.x,z:pt.z,w,r:rolls[idx],taken:false}))};
+ S.field=S.fields[S.world]||null;
  save();
 }
-function ensureField(){if(!S.field||S.field.w!==S.world||!Array.isArray(S.field.bags)||!S.field.bags.length||S.field.bags.every(b=>b.taken))spawnField(0)}
-function fieldBags(){ensureField();return S.field.bags}
+function ensureField(w=S.world){
+ const f=S.fields[w];
+ if(!f||f.w!==w||!Array.isArray(f.bags)||!f.bags.length||f.bags.every(b=>b.taken))spawnField(0,w);
+ return S.fields[w]
+}
+function fieldBags(w=S.world){return ensureField(w).bags}
 function nearBag(){
- const bs=fieldBags();let best=-1,bd=1.75;
+ const bs=fieldBags(S.world);let best=-1,bd=1.65;
  for(let i=0;i<bs.length;i++){if(bs[i].taken)continue;let d=dist(bs[i].x,bs[i].z);if(d<bd){bd=d;best=i}}
  return best
 }
-function bestBag(){
- const bs=fieldBags();let best=-1;
+function bestBag(w=S.world){
+ const bs=fieldBags(w);let best=-1;
  for(let i=0;i<bs.length;i++){
   if(bs[i].taken)continue;
   if(best<0||bs[i].r>bs[best].r||(bs[i].r===bs[best].r&&dist(bs[i].x,bs[i].z)<dist(bs[best].x,bs[best].z)))best=i;
  }
  return best
 }
-function seekBag(idx){
- const b=fieldBags()[idx];if(!b||b.taken)return;
+function seekBag(idx,w=S.world){
+ const b=fieldBags(w)[idx];if(!b||b.taken)return;
  let dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz)||1;
  go(b.x+dx/d*.95,Math.min(b.z-.35,b.z+dz/d*.95),'seek:'+idx);
 }
-function addPopup(text,kind='speed',ox=0,oy=0,vx=0,wx=4.74,wz=.83,wy=1.5){
+function addPopup(text,kind='speed',ox=0,oy=0,vx=0,wx=treadmillPos.x,wz=treadmillPos.z,wy=1.5){
  popups.push({text,kind,ox,oy,vx,wx,wz,wy,life:kind==='level'?1.45:1.05,maxLife:kind==='level'?1.45:1.05});
  if(popups.length>24)popups.shift();
 }
@@ -105,41 +140,60 @@ function sound(f,t=.10,v=.05,type='sine',end=f*1.08){
 function unlock(){try{if(!ac&&S.sound)ac=WX?(wx.createWebAudioContext&&wx.createWebAudioContext()):new(root.AudioContext||root.webkitAudioContext)();if(ac&&ac.state==='suspended')ac.resume()}catch(e){}}
 function tell(m,t=2){message=m;msgT=t}
 function burst(x,z,col,n=16){for(let i=0;i<n;i++)fx.push({x,z,y:.55,vx:Math.random()*6-3,vz:Math.random()*4-2,vy:Math.random()*5+2,life:.7,col:i%3?col:white})}
-function reset(){Object.assign(P,{x:0,z:0,y:0,vy:0,moving:false});first=true;heading=PI;recenter();carrying=null;auto='';dest=null;stun=progress=0;held=false;joy=actId=null;keys={};mode='';msgT=0;savedCam=camGoal=mountFrom=null;mountT=1;levelFlash=0;popups=[];speedPopT=0;speedPillPulse=0;save()}
-function go(x,z,a=''){z=clamp(z,-3.65,D()+4.8);dest={x:confine(x,z),z};auto=a}
+function reset(keepZone=false){
+ const w=keepZone?S.world:0;
+ const spawnZ=w>0?zoneStart(w)-2.2:-1.2;
+ Object.assign(P,{x:0,z:spawnZ,y:0,vy:0,moving:false});
+ S.world=zoneAt(spawnZ);
+ for(const g of guards){g.x=sx(g.w)+2.5;g.z=zoneStart(g.w)+23.8;g.state='patrol';g.alertT=0;g.stepT=0}
+ first=true;heading=PI;recenter();carrying=null;auto='';dest=null;stun=progress=0;held=false;joy=actId=null;keys={};mode='';msgT=0;savedCam=camGoal=mountFrom=null;mountT=1;levelFlash=0;popups=[];speedPopT=0;speedPillPulse=0;chaseDanger=0;camShake=0;heartbeatT=0;save()
+}
+function teleportHome(){
+ if(carrying){tell('请先把手中种袋带回安全线');return}
+ S.world=0;Object.assign(P,{x:0,z:-1.2,y:0,vy:0,moving:false});
+ heading=PI;dest=null;auto='';mode='';recenter();sound(640,.16,.04,'sine',920);tell('已回到安全家园');save()
+}
+function teleportZone(w){
+ if(carrying){tell('请先把手中种袋带回安全线');return}
+ w=clamp(w,0,12);S.world=w;ensureField(w);
+ Object.assign(P,{x:0,z:w===0?-1.2:zoneStart(w)+2.2,y:0,vy:0,moving:false});
+ heading=PI;dest=null;auto='';mode='';recenter();sound(760,.24,.06,'triangle',1180);
+ tell('抵达'+worlds[w]+'！守卫速度 '+guardSpeed(w).toFixed(1)+' m/s',2.6);save()
+}
+function go(x,z,a=''){z=clamp(z,-10.2,zoneEnd(12)-1.5);dest={x:confine(x,z),z};auto=a}
 function panel(m){
  if(m==='shop'){
   if(carrying||stun>0||mode==='shop')return;
-  if(dist(4.8,1)<3.2)mountFrom={x:P.x,z:P.z,ry:heading,keep:dist(4.8,1)>=1.55};
-  else{mountFrom={x:3.45,z:.3,ry:Math.atan2(4.8-3.45,-(1-.3)),keep:false};P.x=3.45;P.z=.3}
+  if(dist(treadmillPos.x,treadmillPos.z)<3.4)mountFrom={x:P.x,z:P.z,ry:heading,keep:dist(treadmillPos.x,treadmillPos.z)>=1.6};
+  else{mountFrom={x:treadmillPos.x-1.45,z:treadmillPos.z-.7,ry:Math.atan2(1.45,.7),keep:false};P.x=mountFrom.x;P.z=mountFrom.z}
   mountT=0;trainFxT=0;
   if(!savedCam)savedCam={yaw,pitch,zoom};
-  camGoal={yaw:2.28,pitch:.25,zoom:4.85};
+  camGoal={yaw:2.25,pitch:.28,zoom:6.2};
   sound(580,.14,.045,'sine',820);
  }else if(mode==='shop'){
   if(mountFrom&&mountFrom.keep){P.x=mountFrom.x;P.z=mountFrom.z}
-  else{P.x=3.45;P.z=.3}
+  else{P.x=treadmillPos.x-1.45;P.z=treadmillPos.z-.7}
   P.y=.05;P.vy=4.2;heading=-.8;mountT=1;
   if(savedCam)camGoal=savedCam;savedCam=null;
  }
  pan=pinch=null;mode=m;dest=null;auto='';held=false;joy=actId=null;keys={};progress=0;msgT=0;save()
 }
 function jump(){if(mode||stun||P.y>0||P.vy>0)return;P.vy=Math.sqrt(cfg.jump*42);P.y=.01;sound(330,.16,.045,'sine',690)}
-function nearPlot(){for(let i=0;i<S.land;i++){let q=plot(i);if(dist(q.x,q.z)<1.42)return i}return -1}
+function nearPlot(){for(let i=0;i<S.land;i++){let q=plot(i);if(dist(q.x,q.z)<1.55)return i}return -1}
 function context(){
- if(carrying)return ['回家','home'];
+ if(carrying)return ['冲回安全线','home'];
  let i=nearPlot(),p=S.plots[i];
  if(S.bags.length&&free()!==undefined&&p&&p.open)return ['去播种','plant',free()];
  if(i>=0&&p&&p.open)return ['长按卖出','sell',i];
  if(i>=0&&p&&!p.open&&p.left<=0)return ['开花','open',i];
  if(i>=0&&!p&&S.bags.length)return ['播种','plant',i];
- if(dist(4.8,1)<2.35)return ['跑步训练','train'];
+ if(dist(treadmillSign.x,treadmillSign.z)<2.2)return ['升级跑步机','upTrainer'];
+ if(dist(treadmillPos.x,treadmillPos.z)<2.5)return ['跑步训练','train'];
  let bi=nearBag();
  if(bi>=0)return S.bags.length>=S.bagCap?['背包已满','bagfull']:['长按取袋','steal',bi];
- if(S.land<6&&nearPlot()<0&&dist(landSign.x,landSign.z)<1.35)return ['扩建田地','expand'];
- if(S.world<12&&dist(portalSign.x,portalSign.z)<1.85)return [S.cleared[S.world]&&S.speed>=need(S.world+1)?'前往下园':'下园标牌','portal'];
- if(P.z<=4.5&&S.bags.length&&free()!==undefined)return ['去播种','plant',free()];
- if(P.z<=5.5&&ripe()>=0)return ['去开花','open',ripe()];
+ if(S.land<6&&nearPlot()<0&&dist(landSign.x,landSign.z)<2.2)return ['扩建田地','expand'];
+ if(P.z<=SAFE_Z+.8&&S.bags.length&&free()!==undefined)return ['去播种','plant',free()];
+ if(P.z<=SAFE_Z+1.8&&ripe()>=0)return ['去开花','open',ripe()];
  if(S.bags.length>=S.bagCap&&free()===undefined)return ['去扩建','store'];
  if(S.bags.length&&free()!==undefined)return ['去播种','plant',free()];
  if(ripe()>=0)return ['去开花','open',ripe()];
@@ -180,61 +234,98 @@ function upgradeLand(){
  }
  tell('金币不足，扩建还差 '+num(Math.ceil(price-S.cash))+' 金币');return false
 }
-function enterNextWorld(){
- if(carrying){tell('请先把手中种袋带回家');return false}
- if(S.world>=12){panel('map');return false}
- let nw=S.world+1;
- if(S.cleared[S.world]&&S.speed>=need(nw)){
-  S.world=nw;S.field=null;shopPage=nw;reset();
-  sound(760,.24,.06,'triangle',1180);
-  tell('抵达'+worlds[nw]+'！守卫速度 '+guardSpeed(nw).toFixed(1)+' m/s',2.8);
-  return true
+function upgradeTrainer(){
+ let cost=trainerPrice();
+ if(S.cash>=cost){
+  S.cash-=cost;S.trainer++;
+  burst(treadmillPos.x,treadmillPos.z,'#96ef32',24);
+  addPopup('跑步机 Lv.'+(S.trainer+1)+'!','level',0,-24,0,treadmillSign.x,treadmillSign.z,1.6);
+  sound(720,.2,.06,'sine',1120);
+  tell('跑步机升级至 Lv.'+(S.trainer+1)+'！(速率 ×'+(1+S.trainer*.75).toFixed(2)+')');
+  save();return true
  }
- tell('需先在本园开花，并练到 '+needSpeed(nw).toFixed(1)+' m/s (Lv.'+need(nw)+')',2.6);
- return false
+ tell('金币不足，升级还差 '+num(Math.ceil(cost-S.cash))+' 金币');return false
 }
 function action(){
  if(mode||stun>0)return;let [label,a,i]=context();
- if(a==='home')go(0,.15,'home');
+ if(a==='home')go(0,zoneStart(carrying?carrying.w:0)-1.8,'home');
  if(a==='seek'){seekBag(i>=0?i:bestBag());if(Math.cos(yaw)<.35)recenter()}
  if(a==='store'||a==='train')panel('shop');
  if(a==='expand')upgradeLand();
- if(a==='portal')enterNextWorld();
+ if(a==='upTrainer')upgradeTrainer();
  if(a==='bagfull'){panel('bag');tell('背包已满，先播种、出售或扩建背包')}
- if(a==='plant'||a==='open'){let q=plot(i);if(nearPlot()===i)(a==='plant'?planted:blossom)(i);else go(q.x+1.03,q.z-.26,a+':'+i)}
+ if(a==='plant'||a==='open'){let q=plot(i);if(nearPlot()===i)(a==='plant'?planted:blossom)(i);else go(q.x+1.25,q.z-.26,a+':'+i)}
  if(a==='steal'||a==='sell'){held=true;holdTarget=a+':'+i;progress=0}
 }
 function take(idx){
- const b=fieldBags()[idx];if(!b||b.taken)return;
- b.taken=true;carrying={w:b.w,r:b.r,id:b.id};held=false;progress=0;dest=null;auto='';guardDelay=.52;
- burst(P.x,P.z,rarityBag[b.r]);tell('拿到【'+rarity[b.r]+'】种袋！快跑回蓝线内',1.8);sound(800,.25,.06,'square',300);save()
+ const w=S.world,b=fieldBags(w)[idx];if(!b||b.taken)return;
+ b.taken=true;carrying={w,r:b.r,id:b.id};held=false;progress=0;dest=null;auto='';guardDelay=.52;chaseDanger=.35;
+ const g=guards[w];g.state='alert';g.alertT=.52;g.stepT=0;
+ burst(P.x,P.z,rarityBag[b.r]);burst(g.x,g.z,'#ff3b2f',24);
+ tell('警报！'+realms[w][0]+'挥舞武器追来了！快跑过安全线！',2.2);
+ sound(540,.14,.07,'sawtooth',880);sound(260,.28,.07,'square',160);save()
 }
 function train(dt){
  S.train+=dt*(1+S.trainer*.75)*(1+S.stars*.15)/(3.8+S.speed*.24);
- if(S.train>=1){S.train-=1;S.speed++;levelFlash=1;burst(4.8,1,gold,24);addPopup('★ 速度 Lv.'+S.speed+'!','level',0,-48,0,4.74,.83,1.9);tell('训练升级！Lv.'+S.speed+' · '+speed().toFixed(2)+' m/s',2.2);sound(650,.22,.05,'sine',1100);save()}
+ if(S.train>=1){S.train-=1;S.speed++;levelFlash=1;burst(treadmillPos.x,treadmillPos.z,gold,24);addPopup('★ 速度 Lv.'+S.speed+'!','level',0,-48,0,treadmillPos.x,treadmillPos.z,1.9);tell('训练升级！Lv.'+S.speed+' · '+speed().toFixed(2)+' m/s',2.2);sound(650,.22,.05,'sine',1100);save()}
 }
-function mud(){let arr=[];for(let i=0;i<Math.min(4,1+Math.floor(S.world/3));i++)arr.push({x:i===0&&S.world===0?3:route(4.8+i*3.65).x+sin(S.world*3+i*2)*1.85,z:4.8+i*3.65});return arr}
-function obstacles(){
- const end=D(),cnt=Math.min(6,5+Math.floor(S.world/5)),arr=[],muds=mud();
- const offsets=[-3.9,5.0,-1.4,2.2,-3.5,3.8];
+function mud(w=S.world){
+ const z0=zoneStart(w),arr=[],cnt=Math.min(4,2+Math.floor(w/4));
  for(let i=0;i<cnt;i++){
-  let z=4.35+(end-7.9)*(i+.3)/cnt;
-  let r=route(z),lim=Math.max(1.2,r.w-1.35);
-  let raw=offsets[(i+S.world)%offsets.length];
-  let x=confine(r.x+clamp(raw,-lim,lim),z);
-  const bad=(cx,cz)=>muds.some(m=>Math.hypot(cx-m.x,cz-m.z)<2.1)||arr.some(o=>Math.hypot(cx-o.x,cz-o.z)<2.0)||Math.hypot(cx-portalSign.x,cz-portalSign.z)<2.0;
-  if(bad(x,z))x=confine(r.x-clamp(raw,-lim,lim),z);
-  if(bad(x,z))continue;
-  arr.push({x,z,hw:.72,hd:.48,h:.78});
+  let z=z0+5.0+i*2.15,x=sin(w*3.1+i*2.4)*9.2;
+  if(Math.abs(x)<2.2&&z<z0+6.0)x=x<0?-3.5:3.5;
+  arr.push({x:clamp(x,-11.5,11.5),z});
  }
  return arr
 }
+function obstacles(w=S.world){
+ const z0=zoneStart(w),cnt=Math.min(8,6+Math.floor(w/4)),arr=[],muds=mud(w);
+ const offsets=[-9.5,8.2,-4.4,4.8,-10.8,9.8,-6.2,6.5];
+ for(let i=0;i<cnt;i++){
+  let z=z0+4.2+i*1.15;
+  if(i>=cnt-2)z=z0+14.5+(i-(cnt-2))*4.2;
+  let raw=offsets[(i+w)%offsets.length];
+  let x=clamp(raw,-13.2,13.2);
+  if(i>=cnt-2)x=(i%2?1:-1)*(8.8+((w+i)%3)*1.3);
+  const bad=(cx,cz)=>(Math.abs(cx)<3.2&&cz<z0+5.5)||muds.some(m=>Math.hypot(cx-m.x,cz-m.z)<2.7)||arr.some(o=>Math.hypot(cx-o.x,cz-o.z)<2.6);
+  if(bad(x,z))x=-x;
+  if(bad(x,z))continue;
+  arr.push({x,z,hw:1.05,hd:.68,h:.85});
+ }
+ return arr
+}
+function activeObstacles(z){
+ const w=zoneAt(z);let arr=obstacles(w);
+ if(w>0&&z-zoneStart(w)<3)arr=arr.concat(obstacles(w-1));
+ if(w<12&&zoneEnd(w)-z<3)arr=arr.concat(obstacles(w+1));
+ return arr
+}
 function update(dt){
- tick++;clock+=dt;if(!mode||mode==='shop'){if(keys.q||keys.r){yaw+=((keys.r?1:0)-(keys.q?1:0))*dt*2.2;camGoal=null}}msgT-=dt;flash=Math.max(0,flash-dt*3);levelFlash=Math.max(0,levelFlash-dt*1.8);speedPillPulse=Math.max(0,speedPillPulse-dt*4);if(mode&&!['shop','atlas','map','bag','refresh'].includes(mode))return;
+ tick++;clock+=dt;if(!mode||mode==='shop'){if(keys.q||keys.r){yaw+=((keys.r?1:0)-(keys.q?1:0))*dt*2.2;camGoal=null}}msgT-=dt;flash=Math.max(0,flash-dt*3);levelFlash=Math.max(0,levelFlash-dt*1.8);speedPillPulse=Math.max(0,speedPillPulse-dt*4);
+ if(mode&&!['shop','atlas','map','bag','refresh'].includes(mode))return;
  S.cash+=income()*dt;
  for(const p of S.plots)if(p&&!p.open)p.left=Math.max(0,p.left-dt);
  saveT+=dt;if(saveT>2){saveT=0;save()}
- if(!mode&&S.sound&&ac){beat-=dt;if(beat<=0){beat=.255;let n=[0,4,7,12,9,7,4,7,2,5,9,12,11,7,4,2][note%16];sound(261.63*2**(n/12),.32,.016,'sine',261.63*2**(n/12));if(note%4===0)sound(note%16<8?130.8:98,.55,.025,'triangle',note%16<8?130.8:98);note++}}
+ if(!mode&&S.sound&&ac){
+  if(carrying){
+   beat-=dt;
+   if(beat<=0){
+    beat=Math.max(.095,.145-chaseDanger*.045);
+    let n=[0,3,7,10,12,10,7,3][note%8];
+    sound(220*2**(n/12),.14,.022,'sawtooth',215*2**(n/12));
+    if(note%2===0)sound(110,.18,.032,'triangle',98);
+    note++;
+   }
+   heartbeatT-=dt;
+   if(heartbeatT<=0){
+    heartbeatT=Math.max(.26,.54-chaseDanger*.26);
+    sound(78,.09,.055+chaseDanger*.03,'sine',40);
+   }
+  }else{
+   beat-=dt;
+   if(beat<=0){beat=.255;let n=[0,4,7,12,9,7,4,7,2,5,9,12,11,7,4,2][note%16];sound(261.63*2**(n/12),.32,.016,'sine',261.63*2**(n/12));if(note%4===0)sound(note%16<8?130.8:98,.55,.025,'triangle',note%16<8?130.8:98);note++}
+  }
+ }
  if(mode==='shop'){
   mountT=Math.min(1,mountT+dt/.3);train(dt);
   beltPos=(beltPos+dt*(2.3+S.trainer*.35+S.speed*.05))%2.16;
@@ -242,7 +333,7 @@ function update(dt){
   trainFxT-=dt;
   if(mountT>=.85&&trainFxT<=0){
    trainFxT=.11;
-   fx.push({x:4.62+(Math.random()-.5)*.55,z:.48+(Math.random()-.5)*.2,y:.46,vx:-.85+(Math.random()-.5)*.6,vz:-2.2+(Math.random()-.5)*.6,vy:1.1+Math.random()*.9,life:.36,col:'#fff0b3'})
+   fx.push({x:treadmillPos.x-.15+(Math.random()-.5)*.45,z:treadmillPos.z-.35+(Math.random()-.5)*.2,y:.38,vx:-.85+(Math.random()-.5)*.6,vz:-2.2+(Math.random()-.5)*.6,vy:1.1+Math.random()*.9,life:.36,col:'#fff0b3'})
   }
   speedPopT-=dt;
   if(mountT>=.85&&speedPopT<=0){
@@ -261,60 +352,117 @@ function update(dt){
  if(Math.hypot(x,z)>.08){dest=null;auto=''}
  else if(dest){
   x=dest.x-P.x;z=dest.z-P.z;let n=Math.hypot(x,z);
-  if(n<.18){let a=auto.split(':');dest=null;auto='';x=z=0;if(a[0]==='plant')planted(+a[1]);if(a[0]==='open')blossom(+a[1]);if(a[0]==='train')panel('shop')}
+  if(n<.22){let a=auto.split(':');dest=null;auto='';x=z=0;if(a[0]==='plant')planted(+a[1]);if(a[0]==='open')blossom(+a[1]);if(a[0]==='train')panel('shop')}
   else{
    x/=n;z/=n;const ux=x,uz=z;
-   for(const o of obstacles()){
+   // Guide auto-pathfinding cleanly through the central archway when crossing a zone border fence.
+   for(let w=1;w<13;w++){
+    const zb=zoneStart(w);
+    if((P.z-zb)*(dest.z-zb)<0&&Math.abs(P.x)>GATE_HALF_W-.9){
+     const pull=(P.x>0?-1:1)*1.45;x+=pull;break
+    }
+   }
+   for(const o of activeObstacles(P.z)){
     let dx=o.x-P.x,dz=o.z-P.z,proj=dx*ux+dz*uz;
-    if(proj>0&&proj<2.1){
+    if(proj>0&&proj<2.5){
      let perp=dx*-uz+dz*ux,clr=Math.max(o.hw,o.hd)+.68;
-     if(Math.abs(perp)<clr){let side=perp>=0?-1:1,push=(clr-Math.abs(perp))/clr*1.4;x+=-uz*side*push;z+=ux*side*push}
+     if(Math.abs(perp)<clr){let side=perp>=0?-1:1,push=(clr-Math.abs(perp))/clr*1.5;x+=-uz*side*push;z+=ux*side*push}
     }
    }
    let sn=Math.hypot(x,z)||1;x/=sn;z/=sn;
   }
  }
+ const obs=activeObstacles(P.z),muds=mud(S.world);
  let n=Math.hypot(x,z),k=speed()*(carrying?cfg.carry:1)*dt/Math.max(1,n);
- let muddy=mud().some(o=>Math.hypot((P.x-o.x)/1.48,(P.z-o.z)/.87)<1)&&P.y<.08;
+ let muddy=!inHome()&&muds.some(o=>Math.hypot((P.x-o.x)/1.65,(P.z-o.z)/.95)<1)&&P.y<.08;
  if(muddy)k*=.38;if(dest)k=Math.min(k,dist(dest.x,dest.z));
- P.z=clamp(P.z+z*k,-3.65,D()+4.8);P.x=confine(P.x+x*k,P.z);P.moving=n>.05;
- const pr=.38;
- for(const o of obstacles()){
-  if(P.y>=o.h-.12)continue;
+ const prevZ=P.z;
+ P.z=clamp(P.z+z*k,-10.5,zoneEnd(12)-1.5);P.x=confine(P.x+x*k,P.z);P.moving=n>.05;
+ // Divider fences between adjacent zones have a wide central gate (|X| <= GATE_HALF_W).
+ if(P.y<.9){
+  for(let w=1;w<13;w++){
+   const zb=zoneStart(w);
+   if(Math.abs(P.z-zb)<.52&&Math.abs(P.x)>GATE_HALF_W-.32){
+    P.z=prevZ<=zb?zb-.52:zb+.52;
+   }
+  }
+ }
+ const pr=.32;
+ for(const o of obs){
+  if(P.y>=o.h-.1)continue;
   let dx=P.x-o.x,dz=P.z-o.z,ox=o.hw+pr-Math.abs(dx),oz=o.hd+pr-Math.abs(dz);
   if(ox>0&&oz>0){
    if(ox<oz)P.x=confine(o.x+(dx>=0?1:-1)*(o.hw+pr),P.z);
-   else{P.z=clamp(o.z+(dz>=0?1:-1)*(o.hd+pr),-3.65,D()+4.8);if(dest)P.x=confine(P.x+(dx>=0?1:-1)*Math.min(.28,k*1.3),P.z)}
+   else{P.z=clamp(o.z+(dz>=0?1:-1)*(o.hd+pr),-10.5,zoneEnd(12)-1.5);if(dest)P.x=confine(P.x+(dx>=0?1:-1)*Math.min(.28,k*1.3),P.z)}
   }
  }
- if(P.moving){const target=Math.atan2(x,-z);heading+=Math.atan2(sin(target-heading),cos(target-heading))*(1-Math.exp(-dt*17));P.step+=dt*(12+S.speed*.22);if(Math.abs(x)>.04)P.face=x<0?-1:1;walkT-=dt;if(walkT<=0&&P.y===0){walkT=.14;burst(P.x,P.z,'#ffefb7',1)}}
+ const nz=zoneAt(P.z);
+ if(nz!==S.world){
+  S.world=nz;ensureField(nz);
+  if(!carrying&&!inHome()){
+   if(speed()<recSpeed(nz))tell('进入【'+worlds[nz]+'】！速度偏慢 ('+speed().toFixed(1)+'/'+recSpeed(nz).toFixed(1)+' m/s)',2.2);
+   else tell('进入【'+worlds[nz]+'】！',1.8);
+  }
+ }
+ if(P.moving){const target=Math.atan2(x,-z);heading+=Math.atan2(sin(target-heading),cos(target-heading))*(1-Math.exp(-dt*17));P.step+=dt*(13+S.speed*.22);if(Math.abs(x)>.04)P.face=x<0?-1:1;walkT-=dt;if(walkT<=0&&P.y===0){walkT=.14;burst(P.x,P.z,'#ffefb7',1)}}
  P.vy-=21*dt;P.y=Math.max(0,P.y+P.vy*dt);if(!P.y)P.vy=0;
  if(held){let [,a,i]=context();if(holdTarget===a+':'+i){progress+=dt/(a==='sell'?1.15:cfg.hold);if(progress>=1){
- if(a==='steal')take(+i);else if(a==='sell'){let price=S.plots[i].value*12;S.cash+=price;S.plots[i]=null;tell('已卖出  +'+num(price)+' 金币');held=false;progress=0;sound(740);save()}
+  if(a==='steal')take(+i);else if(a==='sell'){let price=S.plots[i].value*12;S.cash+=price;S.plots[i]=null;tell('已卖出  +'+num(price)+' 金币');held=false;progress=0;sound(740);save()}
  }}else{held=false;progress=0}}
  if(!held)progress=0;
+ // Update patrolling/returning guards in nearby zones.
+ const gMin=Math.max(0,S.world-1),gMax=Math.min(12,S.world+2);
+ for(let w=gMin;w<=gMax;w++){
+  if(carrying&&carrying.w===w)continue;
+  const g=guards[w],px=sx(w)+sin(clock*.85+w*1.7)*5.2,pz=zoneStart(w)+23.5+cos(clock*.7+w)*1.1;
+  if(g.state==='return'){
+   let dx=px-g.x,dz=pz-g.z,d=Math.hypot(dx,dz);
+   if(d<.4){g.x=px;g.z=pz;g.state='patrol'}
+   else{let v=guardSpeed(w)*.8*dt;g.x+=dx/d*Math.min(v,d);g.z+=dz/d*Math.min(v,d)}
+  }else{g.state='patrol';g.x=px;g.z=pz}
+ }
  if(carrying){
+  const cw=carrying.w,g=guards[cw],safeLine=zoneStart(cw);
   guardDelay-=dt;
-  if(P.z<=2.15){
-   let got=carrying;carrying=null;S.bags.push({w:got.w,r:got.r});selectedBag=S.bags.length-1;S.delivered++;dest=null;auto='';
-   burst(P.x,P.z,hues[got.r],32);sound(392,.32,.09,'triangle',1047);
-   tell('收入背包：【'+rarity[got.r]+'·'+crops[got.r]+'】('+S.bags.length+'/'+S.bagCap+')');
-   if(fieldBags().every(b=>b.taken))spawnField(0);
+  if(P.z<=safeLine){
+   let got=carrying;carrying=null;g.state='return';chaseDanger=0;camShake=0;
+   S.bags.push({w:got.w,r:got.r});selectedBag=S.bags.length-1;S.delivered++;dest=null;auto='';
+   burst(P.x,P.z,hues[got.r],36);sound(392,.32,.09,'triangle',1047);
+   tell('惊险脱逃！收入背包：【'+rarity[got.r]+'·'+crops[got.r]+'】('+S.bags.length+'/'+S.bagCap+')');
+   if(fieldBags(cw).every(b=>b.taken))spawnField(0,cw);
    save()
-  }
-  else if(guardDelay<=0){let dx=P.x-G.x,dz=P.z-G.z,distG=Math.hypot(dx,dz)||.001,ux=dx/distG,uz=dz/distG,vx=ux,vz=uz,v=guardSpeed()*dt;
-   for(const o of obstacles()){
-    let ox=o.x-G.x,oz=o.z-G.z,proj=ox*ux+oz*uz;
-    if(proj>0&&proj<2.0){
-     let perp=ox*-uz+oz*ux,clr=Math.max(o.hw,o.hd)+.62;
-     if(Math.abs(perp)<clr){let side=perp>=0?-1:1,push=(clr-Math.abs(perp))/clr*1.1;vx+=-uz*side*push;vz+=ux*side*push}
+  }else{
+   let dx=P.x-g.x,dz=P.z-g.z,distG=Math.hypot(dx,dz)||.001;
+   if(guardDelay>0){
+    g.state='alert';g.alertT=guardDelay;chaseDanger=.35;camShake=.04;
+   }else{
+    g.state='chase';
+    let ux=dx/distG,uz=dz/distG,vx=ux,vz=uz,v=guardSpeed(cw)*dt;
+    for(const o of activeObstacles(g.z)){
+     let ox=o.x-g.x,oz=o.z-g.z,proj=ox*ux+oz*uz;
+     if(proj>0&&proj<2.4){
+      let perp=ox*-uz+oz*ux,clr=Math.max(o.hw,o.hd)+.78;
+      if(Math.abs(perp)<clr){let side=perp>=0?-1:1,push=(clr-Math.abs(perp))/clr*1.2;vx+=-uz*side*push;vz+=ux*side*push}
+     }
+    }
+    let vn=Math.hypot(vx,vz)||1;
+    g.z+=vz*v/vn;g.x=confine(g.x+vx*v/vn,g.z);
+    distG=Math.hypot(P.x-g.x,P.z-g.z);
+    chaseDanger=clamp(1-(distG-1.2)/16,.18,1);
+    camShake=chaseDanger>.28?(chaseDanger-.28)*.24:0;
+    g.stepT-=dt;
+    if(g.stepT<=0){
+     g.stepT=Math.max(.12,.23-chaseDanger*.09);
+     burst(g.x,g.z,chaseDanger>.6?'#ff5e3a':'#d99c62',3);
+    }
+    if(distG<1.25&&P.y<.85){
+     let lostBag=carrying;carrying=null;g.state='return';chaseDanger=0;camShake=0;
+     let fb=fieldBags(lostBag.w).find(x=>x.id===lostBag.id);if(fb)fb.taken=false;
+     stun=.46;flash=1;burst(P.x,P.z,'#ff5138',32);sound(220,.44,.09,'triangle',52);held=false;dest=null;
     }
    }
-   let vn=Math.hypot(vx,vz)||1;
-   G.z+=vz*v/vn;G.x=confine(G.x+vx*v/vn,G.z);
-   if(distG<1.06&&P.y<.78){let lostBag=carrying;carrying=null;let fb=fieldBags().find(x=>x.id===lostBag.id);if(fb)fb.taken=false;stun=.46;flash=1;burst(P.x,P.z,'#ff9164',27);sound(240,.42,.08,'triangle',60);held=false;dest=null}
   }
- }else{G.x=sx()+3.6+sin(clock*.8)*.9;G.z=D()+1.65+cos(clock*.8)*.65}
+ }else{chaseDanger=0;camShake=0}
  for(let f of fx){f.x+=dt*f.vx;f.z+=dt*f.vz;f.y+=dt*f.vy;f.vy-=14*dt;f.life-=dt}fx=fx.filter(f=>f.life>0&&f.y>0);
  for(let u of popups)u.life-=dt;popups=popups.filter(u=>u.life>0);
 }
